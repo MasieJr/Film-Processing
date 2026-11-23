@@ -1,27 +1,44 @@
 import Image from "next/image";
 import Strepper from "./options/stepper";
-import RadioGroup from "../RadioGroup";
 import Radio from "./options/radio";
-import { useState } from "react";
 import SectionButton from "./sections/SectionButtons";
+import { OrderFormData } from "@/lib/services";
 
 type FilmOptionsProps = {
   quantity: number;
-  increment: () => void;
-  decrement: () => void;
+  isHalfFrame: boolean | null;
+  keepNegatives: boolean | null;
   currentSection: number;
+  updateFields: (fields: Partial<OrderFormData>) => void;
   changeSection: (section: number) => void;
 };
 
 export default function FilmOptions({
   quantity,
-  increment,
-  decrement,
+  isHalfFrame,
+  keepNegatives,
   currentSection,
+  updateFields,
   changeSection,
 }: FilmOptionsProps) {
-  const [isHalfFrame, setIsHalfFrame] = useState(false);
-  const [keepNegatives, setKeepNegatives] = useState(false);
+  const decrement = () => {
+    if (quantity <= 0) return;
+    updateFields({ quantity: quantity - 1 });
+  };
+
+  const increment = () => {
+    updateFields({ quantity: quantity + 1 });
+  };
+
+  const handleNext = () => {
+    if (quantity <= 0 || isHalfFrame === null || keepNegatives === null) {
+      ///temp alert might keep might not :)
+      alert("Please complete all film options.");
+      return;
+    }
+    changeSection(currentSection + 1);
+  };
+
   return (
     <div className="min-h-screen mt-2 max-w-lg mx-auto p-5 space-y-3">
       <h1 className="text-4xl font-bold">2. Film Options</h1>
@@ -53,16 +70,16 @@ export default function FilmOptions({
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Radio
-            isSelected={isHalfFrame}
+            isSelected={isHalfFrame === true}
             option="Yes"
             description="Half-frame exposures(~72)"
-            select={() => setIsHalfFrame(true)}
+            select={() => updateFields({ isHalfFrame: true })}
           />
           <Radio
-            isSelected={!isHalfFrame}
+            isSelected={isHalfFrame === false}
             option="No"
             description="Standard exposures(~36)"
-            select={() => setIsHalfFrame(false)}
+            select={() => updateFields({ isHalfFrame: false })}
           />
         </div>
       </div>
@@ -70,22 +87,23 @@ export default function FilmOptions({
         <p className="text-xl font-bold">Do you want your negatives back?</p>
         <div className="grid grid-cols-2 gap-3">
           <Radio
-            isSelected={keepNegatives}
+            isSelected={keepNegatives === true}
             option="Yes"
-            description="Half-frame exposures(~72)"
-            select={() => setKeepNegatives(true)}
+            description="Collect your negatives within 3 weeks after development"
+            select={() => updateFields({ keepNegatives: true })}
           />
           <Radio
-            isSelected={!keepNegatives}
+            isSelected={keepNegatives === false}
             option="No"
-            description="Standard exposures(~36)"
-            select={() => setKeepNegatives(false)}
+            description="Your negatives will be discarded after developemnt"
+            select={() => updateFields({ keepNegatives: false })}
           />
         </div>
       </div>
       <SectionButton
         changeSection={changeSection}
         currentSection={currentSection}
+        onNext={handleNext}
       />
     </div>
   );

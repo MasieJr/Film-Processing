@@ -35,15 +35,15 @@ export default function OrderStorePage() {
     customerName: "",
     email: "",
     phone: "",
-    quantity: 1,
+    quantity: 0,
     salesPerson: "",
     services: "",
     selectedSize: "",
     selectedFinish: "",
     totalPrice: 0,
-    keepNegatives: false,
-    filmtype: "35mm",
-    isHalfFrame: false,
+    keepNegatives: null,
+    filmtype: null,
+    isHalfFrame: null,
   });
 
   const updateFields = (fields: Partial<OrderFormData>) => {
@@ -77,28 +77,6 @@ export default function OrderStorePage() {
     }
   };
 
-  // --- PRICING LOGIC ---
-  const decrement = () => {
-    setForm((prev) => {
-      const newQuantity = Math.max(1, prev.quantity - 1);
-      return {
-        ...prev,
-        quantity: newQuantity,
-        totalPrice: newQuantity * selectedPrice,
-      };
-    });
-  };
-
-  const increment = () => {
-    setForm((prev) => {
-      const newQuantity = prev.quantity + 1;
-      return {
-        ...prev,
-        quantity: newQuantity,
-        totalPrice: newQuantity * selectedPrice,
-      };
-    });
-  };
   const order = {
     name: "Masie Seremu",
     email: "email@example.com",
@@ -127,8 +105,9 @@ export default function OrderStorePage() {
       {selectedSection === 2 && (
         <FilmOptions
           quantity={form.quantity}
-          increment={decrement}
-          decrement={decrement}
+          isHalfFrame={form.isHalfFrame}
+          keepNegatives={form.keepNegatives}
+          updateFields={updateFields}
           changeSection={setSelectedSection}
           currentSection={selectedSection}
         />

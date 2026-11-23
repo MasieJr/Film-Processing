@@ -22,7 +22,7 @@ export interface OrderFormData {
   selectedSize: string;
   selectedFinish: string;
   totalPrice: number;
-  keepNegatives: boolean;
-  isHalfFrame: boolean;
-  filmtype: "35mm" | "120mm" | "Slides" | "negatives";
+  keepNegatives: boolean | null;
+  isHalfFrame: boolean | null;
+  filmtype: null | "35mm" | "120mm" | "Slides" | "negatives";
 }
