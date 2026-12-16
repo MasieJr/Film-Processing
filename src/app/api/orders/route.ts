@@ -53,21 +53,29 @@ export async function POST(request: Request) {
 
     const chosenService = body.services || "";
 
-    const isPrintingService = chosenService.toLowerCase().includes("print");
+    // const isPrintingService = chosenService.toLowerCase().includes("print");
 
     const newOrder = await prisma.order.create({
       data: {
-        store_id: store.id,
+        store: {
+          connect: {
+            id: store.id,
+          },
+        },
         customerName: body.customerName,
         email: body.email.trim(),
         phone: body.phone.trim(),
         quantity: parseInt(body.quantity),
         salesPerson: body.salesPerson,
         services: body.services,
-        selectedSize: isPrintingService ? body.selectedSize || null : null,
-        selectedFinish: isPrintingService ? body.selectedFinish || null : null,
+        selectedSize: body.selectedSize,
+        selectedFinish: body.selectedFinish,
+        // selectedSize: isPrintingService ? body.selectedSize || null : null,
+        // selectedFinish: isPrintingService ? body.selectedFinish || null : null,
         keepNegatives: body.keepNegatives || false,
         totalPrice: parseFloat(body.totalPrice),
+        filmType: "FilmRoll",
+        isHalfFrame: body.isHalfFrame,
       },
     });
 

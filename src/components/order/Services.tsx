@@ -20,7 +20,6 @@ type ServicesProps = {
   isSubmitting: boolean;
   currentSection: number;
   price: number;
-  handleSubmit: () => void;
   changeSection: (section: number) => void;
   changeIndex: (fields: Partial<RadioIndexes>) => void;
   updateFields: (fields: Partial<OrderFormData>) => void;

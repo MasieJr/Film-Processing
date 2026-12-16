@@ -9,6 +9,8 @@ type reviewProps = {
   price: number;
   order: OrderFormData;
   currentSection: number;
+  submitOrder: () => void;
+  isSubmitting: boolean;
 };
 
 export default function Review({
@@ -16,6 +18,8 @@ export default function Review({
   price,
   order,
   currentSection,
+  submitOrder,
+  isSubmitting,
 }: reviewProps) {
   return (
     <div className="min-h-screen mt-2 max-w-lg mx-auto p-5 space-y-3">
@@ -55,7 +59,9 @@ export default function Review({
               <br />
               Negative:{" "}
               <span className="font-bold">
-                {order.keepNegatives ? "Keep" : "Discard/Throw Away"}{" "}
+                {order.keepNegatives
+                  ? "Keep for collection."
+                  : "Discard/Throw Away"}{" "}
               </span>{" "}
               <br />
               Half-frame:
@@ -70,12 +76,14 @@ export default function Review({
           <EditSection title="Services" goToSection={() => changeSection(3)} />
           <p className="ml-5">
             Service: <span className="font-bold">{order.services}</span> <br />
-            Print Size: <span className="font-bold">
-              {order.selectedSize}
+            Print Size:{" "}
+            <span className="font-bold">
+              {order.selectedSize ? order.selectedSize : "N/A"}
             </span>{" "}
             <br />
-            Finish: <span className="font-bold">
-              {order.selectedFinish}
+            Finish:{" "}
+            <span className="font-bold">
+              {order.selectedFinish ? order.selectedFinish : "N/A"}
             </span>{" "}
             <br />
           </p>
@@ -89,6 +97,8 @@ export default function Review({
       <SectionButton
         changeSection={changeSection}
         currentSection={currentSection}
+        onSubmit={submitOrder}
+        isSubmitting={isSubmitting}
       />
     </div>
   );

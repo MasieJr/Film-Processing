@@ -4,7 +4,7 @@ import withSerwist from "@serwist/next";
 const nextConfig: NextConfig = {
   turbopack: {},
   reactCompiler: true,
-  allowedDevOrigins: ["192.168.89.30", "192.168.122.1"],
+  allowedDevOrigins: ["192.168.89.30", "192.168.1.71"],
   experimental: {
     agentUpgrade: "security",
   },
