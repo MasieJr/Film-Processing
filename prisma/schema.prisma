@@ -1,66 +1,57 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
-// prisma/schema.prisma
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider  = "postgresql"
+  provider = "postgresql"
+}
+
+enum OrderType {
+  FilmRoll
+  Slides
+  negatives
 }
 
 model Store {
-  id           Int      @id @default(autoincrement())
+  id           Int          @id @default(autoincrement())
   name         String
-  slug         String   @unique
+  slug         String       @unique
   location     String
   address      String
   email        String?
   salesPersons String[]
   mapUrl       String?
-  
-  orders       Order[]
   Collections  Collection[]
+  orders       Order[]
 }
 
 model Order {
-  id              String   @id @default(cuid()) // Generates a unique ID like "clm1x..."
-  store_id        Int?      
-  
-  // Customer Info
-  customerName    String
-  email           String
-  phone           String
-  
-  // Film Details
-  quantity        Int
-  services        String   // "Scans Only", "Print and email", etc.
-  selectedSize    String?  // Optional (only if they chose prints)
-  selectedFinish  String?  // Optional (Matte/Gloss)
-  keepNegatives   Boolean  @default(false)
-  salesPerson     String   //Name of salesPerson
-  
-  // Admin & Financials
-  status          String   @default("New") // Pending, Processing, Ready, Completed
-  totalPrice      Float?
-  fileUrl         String?
-  
-  // Timestamps
-  uploadedAt      DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  store           Store?    @relation(fields: [store_id], references: [id])
+  id             String    @id @default(cuid())
+  customerName   String
+  email          String
+  phone          String
+  quantity       Int
+  services       String
+  selectedSize   String?
+  selectedFinish String?
+  keepNegatives  Boolean   @default(false)
+  status         String    @default("New")
+  isHalfFrame    Boolean   @default(false)
+  filmType       OrderType @default(FilmRoll)
+  totalPrice     Float?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  salesPerson    String
+  fileUrl        String?
+  uploadedAt     DateTime?
+  store_id       Int?
+  store          Store?    @relation(fields: [store_id], references: [id])
 }
 
-model Collection{
-  id              Int      @id @default(autoincrement())
-  createdAt       DateTime @default(now())
-  store_id        Int?
-  pdfUrl          String?
-  store           Store?    @relation(fields: [store_id], references: [id])
+model Collection {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  store_id  Int?
+  pdfUrl    String?
+  store     Store?   @relation(fields: [store_id], references: [id])
 }

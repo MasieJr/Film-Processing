@@ -1,13 +1,17 @@
+import { RadioIndexes } from "@/lib/services";
+
 type RadioGroupProps = {
   label: string;
+  type: string;
   options: string[];
   selectedIndex: number;
-  onChange: (index: number) => void;
+  onChange: (index: number, type: string) => void;
   price?: number[];
 };
 
 export default function RadioGroup({
   label,
+  type,
   options,
   selectedIndex,
   onChange,
@@ -27,7 +31,7 @@ export default function RadioGroup({
           return (
             <button
               key={index}
-              onClick={() => onChange(index)}
+              onClick={() => onChange(index, type)}
               type="button" // Important so it doesn't accidentally submit forms
               className="flex items-center space-x-3 text-left w-full"
             >

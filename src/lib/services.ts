@@ -18,11 +18,17 @@ export interface OrderFormData {
   phone: string;
   quantity: number;
   salesPerson: string;
-  services: string;
-  selectedSize: string;
-  selectedFinish: string;
-  totalPrice: number;
+  services: string | null;
+  selectedSize: string | null;
+  selectedFinish: string | null;
   keepNegatives: boolean | null;
   isHalfFrame: boolean | null;
+  halfFrameQty: number;
   filmtype: null | "35mm" | "120mm" | "Slides" | "negatives";
+}
+
+export interface RadioIndexes {
+  service: number;
+  size: number;
+  finish: number;
 }

@@ -9,51 +9,73 @@ import {
   finishes,
   surcharges,
   devSurcharge,
+  OrderFormData,
+  RadioIndexes,
 } from "@/lib/services";
 import SectionHeader from "./sections/SectionHeader";
 
 type ServicesProps = {
-  quantity: number;
-  halfFrameQuantity?: number;
-  handleSubmit: (service: string, size: string, finish: string) => void;
+  form: OrderFormData;
+  indexes: RadioIndexes;
   isSubmitting: boolean;
   currentSection: number;
+  price: number;
+  handleSubmit: () => void;
   changeSection: (section: number) => void;
+  changeIndex: (fields: Partial<RadioIndexes>) => void;
+  updateFields: (fields: Partial<OrderFormData>) => void;
 };
 export default function Services({
-  quantity,
-  halfFrameQuantity,
-  handleSubmit,
-  isSubmitting,
+  form,
+  indexes,
   currentSection,
+  price,
+  updateFields,
   changeSection,
+  changeIndex,
 }: ServicesProps) {
-  const [selectedServiceIndex, setSelectedServicesIndex] = useState(0);
-  const [selectedSizeIndex, setSelectedSizeIndex] = useState(1);
-  const [selectedFinishIndex, setSelectedFinishIndex] = useState(0);
+  const service = services[indexes.service];
+  const [showErrors, setShowErrors] = useState<boolean>(false);
+  const PRINTING_SERVICES = ["Print and email", "Print Only"] as const;
+  const isPrinting = PRINTING_SERVICES.some((service) =>
+    form.services?.includes(service),
+  );
 
-  const size = printsSizes[selectedSizeIndex];
-  const finish = finishes[selectedFinishIndex];
-  const service = services[selectedServiceIndex];
-  const isPrintService =
-    service === "Print Only" || service === "Print and email";
-  // Derived price: automatically updates whenever service, print size, or quantities change
-  const calculateTotalPrice = () => {
-    const qty = quantity || 0;
-    const hfQty = halfFrameQuantity || 0;
-    if (isPrintService) {
-      const printUnitPrice = printPrices[selectedSizeIndex] ?? 0;
-      const extraPrints = hfQty * (surcharges[selectedSizeIndex] ?? 0);
-      return printUnitPrice * qty + extraPrints;
+  const handleNext = () => {
+    //user can select email and leave the other nulls since no printing
+    if (form.services === null || form.services.length === 0) {
+      setShowErrors(true);
+      alert("please select a service for your film");
+      return;
+    } else if (
+      // if service has printing in it check if size and finish are not null
+      isPrinting &&
+      (form.selectedSize === null || form.selectedFinish === null)
+    ) {
+      setShowErrors(true);
+      //temp alerts fix ui later
+      alert("Please select the printing sizes or the paper finish");
+      return;
     }
-    if (service === "Develop only") {
-      const devPrice = prices[selectedServiceIndex];
-      return devPrice * quantity;
-    }
-    const devUnitPrice = prices[selectedServiceIndex] ?? 0;
-    return devSurcharge * hfQty + devUnitPrice * qty;
+    changeSection(currentSection + 1);
   };
-  const price = calculateTotalPrice();
+
+  const selectService = (index: number, type: string) => {
+    switch (type) {
+      case "size":
+        changeIndex({ [type]: index });
+        updateFields({ selectedSize: printsSizes[index] });
+        break;
+      case "service":
+        changeIndex({ [type]: index });
+        updateFields({ services: services[index] });
+        break;
+      case "finish":
+        changeIndex({ [type]: index });
+        updateFields({ selectedFinish: finishes[index] });
+        break;
+    }
+  };
 
   return (
     <div className="min-h-screen mt-2 max-w-lg mx-auto p-5 space-y-3">
@@ -65,29 +87,33 @@ export default function Services({
       {/* redo the radio buttons into cards after  */}
       <div className="space-y-3">
         <RadioGroup
+          type="service"
           label="Select Service"
           options={services}
-          selectedIndex={selectedServiceIndex}
-          onChange={setSelectedServicesIndex}
+          selectedIndex={indexes.service}
+          onChange={selectService}
           price={prices}
         />
         {/* Prints Sizes */}
         {(service === "Print Only" || service === "Print and email") && (
           <RadioGroup
+            type="size"
             label="Print Size"
             options={printsSizes}
-            selectedIndex={selectedSizeIndex}
-            onChange={setSelectedSizeIndex}
+            selectedIndex={indexes.size}
+            onChange={selectService}
             price={printPrices}
           />
         )}
         {/** --- Paper Finish --- **/}
-        {(service === "Print Only" || service === "Print and email") && (
+        {(form.services === "Print Only" ||
+          form.services === "Print and email") && (
           <RadioGroup
+            type="finish"
             label="Paper Finish"
             options={finishes}
-            selectedIndex={selectedFinishIndex}
-            onChange={setSelectedFinishIndex}
+            selectedIndex={indexes.finish}
+            onChange={selectService}
           />
         )}
       </div>
@@ -99,6 +125,7 @@ export default function Services({
         <SectionButton
           changeSection={changeSection}
           currentSection={currentSection}
+          onNext={handleNext}
         />
       </div>
     </div>
