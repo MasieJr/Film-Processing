@@ -40,17 +40,20 @@ export default function FilmOptions({
   };
 
   return (
-    <div className="min-h-screen mt-2 max-w-lg mx-auto p-5 space-y-3">
-      <h1 className="text-4xl font-bold">2. Film Options</h1>
-      <p className="text-xs text-gray-400">
-        How many rolls are you developing and select your films options.
-      </p>
-      <div className="flex flex-row items-center justify-around">
+    <div className="w-full max-w-lg mx-auto px-5 py-6 flex flex-col flex-1">
+      <div className="space-y-1.5">
+        <h1 className="text-4xl font-bold">2. Film Options</h1>
+        <p className="text-xs text-gray-400">
+          How many rolls are you developing and select your films options.
+        </p>
+      </div>
+      <div className="flex flex-row items-center justify-around py-2">
         <Image
           alt="film canister"
           src={"/images/colourplus.webp"}
           width={100}
           height={100}
+          priority
         />
         <div className="flex flex-col gap-2">
           <p>How many rolls?</p>
@@ -61,50 +64,54 @@ export default function FilmOptions({
           />
         </div>
       </div>
-      <div className="space-y-2">
-        <p className="text-xl font-bold">Is Your film half frame?</p>
-        <p className="text-xs text-gray-400">
-          Please note if you select no and your film is indeed half frame it
-          will be processed or printed as a single frame i.e two prints on one
-          frame
-        </p>
-        <div className="grid grid-cols-2 gap-3">
-          <Radio
-            isSelected={isHalfFrame === true}
-            option="Yes"
-            description="Half-frame exposures(~72)"
-            select={() => updateFields({ isHalfFrame: true })}
-          />
-          <Radio
-            isSelected={isHalfFrame === false}
-            option="No"
-            description="Standard exposures(~36)"
-            select={() => updateFields({ isHalfFrame: false })}
-          />
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <p className="text-xl font-bold">Is Your film half frame?</p>
+          <p className="text-xs text-gray-400">
+            Please note if you select no and your film is indeed half frame it
+            will be processed or printed as a single frame i.e two prints on one
+            frame
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <Radio
+              isSelected={isHalfFrame === true}
+              option="Yes"
+              description="Half-frame exposures(~72)"
+              select={() => updateFields({ isHalfFrame: true })}
+            />
+            <Radio
+              isSelected={isHalfFrame === false}
+              option="No"
+              description="Standard exposures(~36)"
+              select={() => updateFields({ isHalfFrame: false })}
+            />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <p className="text-xl font-bold">Do you want your negatives back?</p>
+          <div className="grid grid-cols-2 gap-3">
+            <Radio
+              isSelected={keepNegatives === true}
+              option="Yes"
+              description="Kept for 3 weeks"
+              select={() => updateFields({ keepNegatives: true })}
+            />
+            <Radio
+              isSelected={keepNegatives === false}
+              option="No"
+              description="Discarded after developemnt"
+              select={() => updateFields({ keepNegatives: false })}
+            />
+          </div>
         </div>
       </div>
-      <div className="space-y-2">
-        <p className="text-xl font-bold">Do you want your negatives back?</p>
-        <div className="grid grid-cols-2 gap-3">
-          <Radio
-            isSelected={keepNegatives === true}
-            option="Yes"
-            description="Collect your negatives within 3 weeks after development"
-            select={() => updateFields({ keepNegatives: true })}
-          />
-          <Radio
-            isSelected={keepNegatives === false}
-            option="No"
-            description="Your negatives will be discarded after developemnt"
-            select={() => updateFields({ keepNegatives: false })}
-          />
-        </div>
+      <div className="mt-auto pt-8">
+        <SectionButton
+          changeSection={changeSection}
+          currentSection={currentSection}
+          onNext={handleNext}
+        />
       </div>
-      <SectionButton
-        changeSection={changeSection}
-        currentSection={currentSection}
-        onNext={handleNext}
-      />
     </div>
   );
 }

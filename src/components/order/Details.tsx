@@ -78,7 +78,7 @@ export default function Details({
   };
 
   return (
-    <div className="min-h-screen mt-2 max-w-lg mx-auto p-5 space-y-3">
+    <div className="w-full max-w-lg mx-auto px-5 py-6 flex flex-col flex-1">
       <h1 className="text-4xl font-bold">1. Your Details</h1>
       <p className="text-xs text-gray-400">
         Please provide us with your details. These will only be used to send
@@ -86,7 +86,7 @@ export default function Details({
         they are correct
       </p>
 
-      <div className="space-y-3">
+      <div className="mt-4 space-y-4">
         <TextInput
           label="Name and Surname"
           placeholder="Foto First"
@@ -120,44 +120,45 @@ export default function Details({
           onBlur={onBlur}
           value={form.phone}
         />
-      </div>
 
-      <div className="flex flex-col">
-        <label htmlFor="salesPerson" className="text-xl mb-1 font-medium">
-          Sales Person
-        </label>
-        {formErrors.salesPerson && (
-          <p role="alert" className="text-xs font-semibold text-red-500 mb-1">
-            Please select a Sales Person
-          </p>
-        )}
-        <select
-          id="salesPerson"
-          className={`border ${
-            formErrors.salesPerson
-              ? "border-red-500"
-              : "border-ffblue dark:border-ffgreen"
-          } rounded-lg h-12 px-3 dark:bg-[#252525] bg-gray-50 text-lg appearance-none outline-none focus:ring-2 focus:ring-[#41B544]/50`}
-          value={form.salesPerson ?? ""}
-          onChange={(e) => handleFieldChange({ salesPerson: e.target.value })}
-          onBlur={() => onBlur("salesPerson")}
-        >
-          <option value="" disabled>
-            Please Select Sales Person
-          </option>
-          {salesPersons?.map((person, index) => (
-            <option key={index} value={person}>
-              {person}
+        <div className="flex flex-col">
+          <label htmlFor="salesPerson" className="text-xl mb-1 font-medium">
+            Sales Person
+          </label>
+          {formErrors.salesPerson && (
+            <p role="alert" className="text-xs font-semibold text-red-500 mb-1">
+              Please select a Sales Person
+            </p>
+          )}
+          <select
+            id="salesPerson"
+            className={`border ${
+              formErrors.salesPerson
+                ? "border-red-500"
+                : "border-ffblue dark:border-ffgreen"
+            } rounded-lg h-12 px-3 dark:bg-[#252525] bg-gray-50 text-lg appearance-none outline-none focus:ring-2 focus:ring-[#41B544]/50`}
+            value={form.salesPerson ?? ""}
+            onChange={(e) => handleFieldChange({ salesPerson: e.target.value })}
+            onBlur={() => onBlur("salesPerson")}
+          >
+            <option value="" disabled>
+              Please Select Sales Person
             </option>
-          ))}
-        </select>
+            {salesPersons?.map((person, index) => (
+              <option key={index} value={person}>
+                {person}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
-
-      <SectionButton
-        changeSection={changeSection}
-        currentSection={currentSection}
-        onNext={handleNext}
-      />
+      <div className="mt-auto pt-8">
+        <SectionButton
+          changeSection={changeSection}
+          currentSection={currentSection}
+          onNext={handleNext}
+        />
+      </div>
     </div>
   );
 }

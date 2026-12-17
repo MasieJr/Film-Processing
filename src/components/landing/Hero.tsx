@@ -10,13 +10,11 @@ export default function Hero({ store }: { store: Store }) {
       <div className="p-5 space-y-4 max-w-lg mx-auto">
         <div className="space-y-2">
           <h2 className="text-4xl font-semibold text-gray-800 dark:text-gray-100">
-            Get Your <br />
-            Film Developed
+            Get Your Film Developed
           </h2>
           <p className="text-base text-gray-600 dark:text-gray-300">
-            High-quality processing, scanning, and printing.
-            <br />
-            Place your order now and we will take care of the rest.
+            High-quality processing, scanning, and printing. Place your order
+            now and we will take care of the rest.
           </p>
         </div>
 

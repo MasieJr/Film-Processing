@@ -27,8 +27,8 @@ export default async function StorePage({ params }: Props) {
   return (
     <div className="min-h-screen bg-white dark:bg-[#1e1e1e] font-sans scroll-smooth relative">
       <JsonLd />
-      <Header store={store} />
       <main>
+        <Header store={store} />
         <section id="hero">
           <Hero store={store} />
         </section>

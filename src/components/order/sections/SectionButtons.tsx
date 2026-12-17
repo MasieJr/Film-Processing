@@ -17,7 +17,6 @@ export default function SectionButton({
 }: SectionButtonProps) {
   const handleContinue = () => {
     if (onNext) {
-      console.log("preesed");
       onNext(); // Let the active section validate first, then call changeSection
     } else {
       changeSection(currentSection + 1);

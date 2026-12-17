@@ -119,49 +119,51 @@ export default function OrderStorePage() {
     );
   }
   return (
-    <main className="bg-white dark:bg-[#1e1e1e] ">
+    <main className="flex flex-col min-h-dvh w-full bg-white dark:bg-[#1e1e1e]">
       <Sections selectedSection={selectedSection} />
-      {selectedSection === 1 && (
-        <Details
-          form={form}
-          salesPersons={store.salesPersons}
-          currentSection={selectedSection}
-          updateFields={updateFields}
-          changeSection={setSelectedSection}
-        />
-      )}
-      {selectedSection === 2 && (
-        <FilmOptions
-          quantity={form.quantity}
-          isHalfFrame={form.isHalfFrame}
-          keepNegatives={form.keepNegatives}
-          currentSection={selectedSection}
-          updateFields={updateFields}
-          changeSection={setSelectedSection}
-        />
-      )}
-      {selectedSection === 3 && (
-        <Services
-          form={form}
-          indexes={indexes}
-          price={totalPrice}
-          isSubmitting={isSubmitting}
-          changeSection={setSelectedSection}
-          updateFields={updateFields}
-          currentSection={selectedSection}
-          changeIndex={updateIndexes}
-        />
-      )}
-      {selectedSection === 4 && (
-        <Review
-          order={form}
-          price={totalPrice}
-          changeSection={setSelectedSection}
-          currentSection={selectedSection}
-          submitOrder={submitOrder}
-          isSubmitting={isSubmitting}
-        />
-      )}
+      <div className="flex-1 flex flex-col">
+        {selectedSection === 1 && (
+          <Details
+            form={form}
+            salesPersons={store.salesPersons}
+            currentSection={selectedSection}
+            updateFields={updateFields}
+            changeSection={setSelectedSection}
+          />
+        )}
+        {selectedSection === 2 && (
+          <FilmOptions
+            quantity={form.quantity}
+            isHalfFrame={form.isHalfFrame}
+            keepNegatives={form.keepNegatives}
+            currentSection={selectedSection}
+            updateFields={updateFields}
+            changeSection={setSelectedSection}
+          />
+        )}
+        {selectedSection === 3 && (
+          <Services
+            form={form}
+            indexes={indexes}
+            price={totalPrice}
+            isSubmitting={isSubmitting}
+            changeSection={setSelectedSection}
+            updateFields={updateFields}
+            currentSection={selectedSection}
+            changeIndex={updateIndexes}
+          />
+        )}
+        {selectedSection === 4 && (
+          <Review
+            order={form}
+            price={totalPrice}
+            changeSection={setSelectedSection}
+            currentSection={selectedSection}
+            submitOrder={submitOrder}
+            isSubmitting={isSubmitting}
+          />
+        )}
+      </div>
     </main>
   );
 }

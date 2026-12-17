@@ -4,6 +4,7 @@ type RadioProps = {
   description: string;
   select: () => void;
 };
+
 export default function Radio({
   isSelected,
   option,
@@ -11,18 +12,37 @@ export default function Radio({
   select,
 }: RadioProps) {
   return (
-    <div
-      role="button"
+    <button
+      type="button"
       onClick={select}
-      className={`flex flex-row gap-3 p-2 border border-ffgreen items-center rounded-md active:bg-red-500 active:scale-95 ${isSelected ? "text-white bg-ffblue/80  dark:bg-ffgreen/50" : ""}`}
+      aria-pressed={isSelected}
+      className={`flex w-full h-full min-h-20 flex-row gap-3 p-3
+        border rounded-md items-center text-left transition-all
+        active:scale-[0.98]
+        ${
+          isSelected
+            ? "border-ffblue bg-ffblue/80 text-white dark:border-ffgreen dark:bg-ffgreen/50"
+            : "border-ffgreen bg-transparent"
+        }`}
     >
-      <div className="flex w-6 h-6 rounded-full border border-ffgreen items-center justify-center">
-        {isSelected && <div className="rounded-full w-3 h-3 bg-ffgreen" />}
-      </div>
-      <div>
-        <p>{option}</p>
-        <p className="text-xs text-gray-400">{description}</p>
-      </div>
-    </div>
+      <span
+        className={`flex size-6 shrink-0 items-center justify-center
+          rounded-full border-2
+          ${isSelected ? "border-white dark:border-white" : "border-ffgreen"}`}
+      >
+        {isSelected && <span className="size-3 rounded-full bg-white" />}
+      </span>
+
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{option}</span>
+        <span
+          className={`block text-xs ${
+            isSelected ? "text-white/80" : "text-gray-500 dark:text-gray-400"
+          }`}
+        >
+          {description}
+        </span>
+      </span>
+    </button>
   );
 }
