@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { stores } from "@/lib/stores";
 import Details from "@/components/order/Details";
@@ -20,6 +20,7 @@ import {
 export default function OrderStorePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedSection, setSelectedSection] = useState(1);
+  const submissionLock = useRef(false);
   const router = useRouter();
 
   const params = useParams<{ store: string }>();
@@ -85,7 +86,8 @@ export default function OrderStorePage() {
   };
 
   const submitOrder = async () => {
-    if (isSubmitting) return;
+    if (submissionLock.current) return;
+    submissionLock.current = true;
     setIsSubmitting(true);
     try {
       const response = await fetch("/api/orders", {
@@ -99,16 +101,17 @@ export default function OrderStorePage() {
       });
       const data = await response.json();
       if (response.ok && data.success) {
-        router.push(`/${params.store}/thank-you`);
-      } else {
-        alert("Failed to submit order: " + (data.error ?? "Unknown error"));
+        router.replace(`/${params.store}/thank-you`);
+        return;
       }
+
+      alert("Failed to submit order: " + (data.error ?? "Unknown error"));
     } catch (error) {
       console.error("Error submitting order:", error);
       alert("Something went wrong connecting to the server.");
-    } finally {
-      setIsSubmitting(false);
     }
+    submissionLock.current = false;
+    setIsSubmitting(false);
   };
 
   if (!store) {

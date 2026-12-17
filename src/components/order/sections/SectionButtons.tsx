@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
 
 type SectionButtonProps = {
   currentSection: number;
@@ -15,45 +16,73 @@ export default function SectionButton({
   onSubmit,
   isSubmitting = false,
 }: SectionButtonProps) {
+  const submitLock = useRef(false);
+
+  useEffect(() => {
+    if (!isSubmitting) {
+      submitLock.current = false;
+    }
+  }, [isSubmitting]);
+
   const handleContinue = () => {
+    if (isSubmitting) return;
     if (onNext) {
-      onNext(); // Let the active section validate first, then call changeSection
+      onNext();
     } else {
       changeSection(currentSection + 1);
     }
   };
 
+  const handleSubmit = () => {
+    if (submitLock.current || isSubmitting) return;
+    submitLock.current = true;
+    onSubmit?.();
+  };
+
+  const isLastSection = currentSection === 4;
+
   return (
-    <div className="flex flex-row items-center justify-between pt-4">
+    <div className="flex items-center justify-between gap-3 pt-4">
       {currentSection > 1 && (
         <button
           type="button"
           disabled={isSubmitting}
-          className="flex flex-row gap-1 text-xl items-center active:scale-90 disabled:opacity-50"
+          className="flex items-center gap-1 text-lg active:scale-95 disabled:opacity-50"
           onClick={() => changeSection(currentSection - 1)}
         >
-          <ArrowLeft /> Back
+          <ArrowLeft size={20} />
+          Back
         </button>
       )}
 
-      {currentSection < 4 ? (
+      {!isLastSection ? (
         <button
           type="button"
-          className="flex flex-row gap-1 ml-auto bg-ffgreen dark:bg-ffblue p-4 text-xl font-bold rounded-xl items-center active:scale-90"
+          disabled={isSubmitting}
+          className="ml-auto flex items-center gap-2 rounded-xl bg-ffgreen p-4 text-lg font-bold active:scale-95 disabled:opacity-50 dark:bg-ffblue"
           onClick={handleContinue}
         >
           Continue
-          <ArrowRight />
+          <ArrowRight size={20} />
         </button>
       ) : (
         <button
           type="button"
-          disabled={isSubmitting}
-          className="flex flex-row gap-1 ml-auto bg-ffgreen dark:bg-ffblue p-4 text-xl font-bold rounded-xl items-center active:scale-90 disabled:opacity-50"
-          onClick={onSubmit}
+          disabled={isSubmitting || submitLock.current}
+          className="ml-auto flex items-center gap-2 rounded-xl bg-ffgreen p-4 text-lg font-bold active:scale-95 disabled:opacity-50 dark:bg-ffblue"
+          onClick={handleSubmit}
         >
-          {isSubmitting ? "Placing order..." : "Place order"}
-          <ArrowRight />
+          {isSubmitting ? (
+            <>
+              Placing order...
+              <LoaderCircle size={20} className="animate-spin" />
+            </>
+          ) : (
+            <>
+              Place order
+              <ArrowRight size={20} />
+            </>
+          )}
         </button>
       )}
     </div>
