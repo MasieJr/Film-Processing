@@ -38,7 +38,7 @@ export default function Hero({ store }: { store: Store }) {
 
         <Link
           href={`/${store.slug}/order`}
-          className="w-full px-8 py-4 flex items-center justify-center gap-2 bg-ffgreen text-2xl font-bold rounded-lg transition-transform active:scale-[0.98] active:opacity-90"
+          className="w-full px-8 py-4 flex items-center justify-center gap-2 bg-ffgreen text-2xl font-bold rounded-lg transition-transform active:scale-[0.98] active:opacity-90 text-white"
         >
           Place Order
         </Link>

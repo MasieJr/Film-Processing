@@ -43,7 +43,7 @@ export default function FilmOptions({
     <div className="w-full max-w-lg mx-auto px-5 py-6 flex flex-col flex-1">
       <div className="space-y-1.5">
         <h1 className="text-4xl font-bold">2. Film Options</h1>
-        <p className="text-xs text-gray-400">
+        <p className="text-sm text-gray-700 dark:text-gray-400 font-semibold">
           How many rolls are you developing and select your films options.
         </p>
       </div>
@@ -56,7 +56,7 @@ export default function FilmOptions({
           priority
         />
         <div className="flex flex-col gap-2">
-          <p>How many rolls?</p>
+          <p className="font-bold">How many rolls?</p>
           <Strepper
             quantity={quantity}
             decrement={decrement}
@@ -64,10 +64,10 @@ export default function FilmOptions({
           />
         </div>
       </div>
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div className="space-y-2">
           <p className="text-xl font-bold">Is Your film half frame?</p>
-          <p className="text-xs text-gray-400">
+          <p className="text-sm text-gray-700 dark:text-gray-400 font-semibold">
             Please note if you select no and your film is indeed half frame it
             will be processed or printed as a single frame i.e two prints on one
             frame

@@ -16,11 +16,8 @@ export default function Strepper({
           onClick={decrement}
           className="px-5 py-3 bg-ffblue dark:bg-ffgreen rounded-l-xl border border-ffblue dark:border-ffgreen"
         >
-          <span className="text-xl font-bold text-gray-700 dark:text-white">
-            −
-          </span>
+          <span className="text-xl font-bold text-white">−</span>
         </button>
-
         <div className="min-w-20 flex-grow flex items-center justify-center py-3 border-y border-ffblue dark:border-ffgreen bg-white dark:bg-[#1a1a1a] text-xl font-bold">
           {quantity}
         </div>

@@ -44,7 +44,7 @@ export default function OrderStorePage() {
     keepNegatives: null,
     filmtype: "35mm",
     isHalfFrame: null,
-    halfFrameQty: 0,
+    halfFrameQty: 1,
   });
   const isPrintService =
     form.services === "Print Only" || form.services === "Print and email";

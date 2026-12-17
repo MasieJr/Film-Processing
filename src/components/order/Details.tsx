@@ -80,12 +80,11 @@ export default function Details({
   return (
     <div className="w-full max-w-lg mx-auto px-5 py-6 flex flex-col flex-1">
       <h1 className="text-4xl font-bold">1. Your Details</h1>
-      <p className="text-xs text-gray-400">
+      <p className="text-sm text-gray-700 dark:text-gray-400 font-semibold">
         Please provide us with your details. These will only be used to send
         your files or communicate with you about your order. Please make sure
         they are correct
       </p>
-
       <div className="mt-4 space-y-4">
         <TextInput
           label="Name and Surname"

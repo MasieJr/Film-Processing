@@ -1,5 +1,8 @@
 import { useEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { stores } from "@/lib/stores";
 
 type SectionButtonProps = {
   currentSection: number;
@@ -24,6 +27,9 @@ export default function SectionButton({
     }
   }, [isSubmitting]);
 
+  const params = useParams<{ store: string }>();
+  const store = stores[params.store as keyof typeof stores];
+
   const handleContinue = () => {
     if (isSubmitting) return;
     if (onNext) {
@@ -40,9 +46,19 @@ export default function SectionButton({
   };
 
   const isLastSection = currentSection === 4;
+  const isFirstSection = currentSection === 1;
 
   return (
     <div className="flex items-center justify-between gap-3 pt-4">
+      {isFirstSection && (
+        <Link
+          href={`/${store.slug}/`}
+          className="flex items-center gap-1 text-lg active:scale-95 disabled:opacity-50"
+        >
+          <ArrowLeft size={20} />
+          Back
+        </Link>
+      )}
       {currentSection > 1 && (
         <button
           type="button"
@@ -59,7 +75,7 @@ export default function SectionButton({
         <button
           type="button"
           disabled={isSubmitting}
-          className="ml-auto flex items-center gap-2 rounded-xl bg-ffgreen p-4 text-lg font-bold active:scale-95 disabled:opacity-50 dark:bg-ffblue"
+          className="text-white ml-auto flex items-center gap-2 rounded-xl bg-ffgreen p-4 text-lg font-bold active:scale-95 disabled:opacity-50 dark:bg-ffblue"
           onClick={handleContinue}
         >
           Continue
@@ -69,7 +85,7 @@ export default function SectionButton({
         <button
           type="button"
           disabled={isSubmitting || submitLock.current}
-          className="ml-auto flex items-center gap-2 rounded-xl bg-ffgreen p-4 text-lg font-bold active:scale-95 disabled:opacity-50 dark:bg-ffblue"
+          className="text-white ml-auto flex items-center gap-2 rounded-xl bg-ffgreen p-4 text-lg font-bold active:scale-95 disabled:opacity-50 dark:bg-ffblue"
           onClick={handleSubmit}
         >
           {isSubmitting ? (

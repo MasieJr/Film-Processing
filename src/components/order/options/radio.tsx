@@ -36,8 +36,8 @@ export default function Radio({
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{option}</span>
         <span
-          className={`block text-xs ${
-            isSelected ? "text-white/80" : "text-gray-500 dark:text-gray-400"
+          className={`block text-sm ${
+            isSelected ? "text-white/80" : "text-gray-700 dark:text-gray-400"
           }`}
         >
           {description}
