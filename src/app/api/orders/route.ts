@@ -70,12 +70,11 @@ export async function POST(request: Request) {
         services: body.services,
         selectedSize: body.selectedSize,
         selectedFinish: body.selectedFinish,
-        // selectedSize: isPrintingService ? body.selectedSize || null : null,
-        // selectedFinish: isPrintingService ? body.selectedFinish || null : null,
         keepNegatives: body.keepNegatives || false,
         totalPrice: parseFloat(body.totalPrice),
         filmType: "FilmRoll",
         isHalfFrame: body.isHalfFrame,
+        halfFrameQty: body.halfFrameQty,
       },
     });
 

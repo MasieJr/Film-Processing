@@ -3,6 +3,7 @@ type RadioProps = {
   option: string;
   description: string;
   select: () => void;
+  error: boolean;
 };
 
 export default function Radio({
@@ -10,6 +11,7 @@ export default function Radio({
   option,
   description,
   select,
+  error,
 }: RadioProps) {
   return (
     <button
@@ -18,17 +20,18 @@ export default function Radio({
       aria-pressed={isSelected}
       className={`flex w-full h-full min-h-20 flex-row gap-3 p-3
         border rounded-md items-center text-left transition-all
-        active:scale-[0.98]
+        active:scale-[0.98] ${error ? "border-red-500" : "border-ffblue dark:border-ffgreen"} 
         ${
           isSelected
-            ? "border-ffblue bg-ffblue/80 text-white dark:border-ffgreen dark:bg-ffgreen/50"
-            : "border-ffgreen bg-transparent"
+            ? "bg-ffblue/80 text-white dark:bg-ffgreen/50"
+            : "bg-transparent"
         }`}
     >
       <span
         className={`flex size-6 shrink-0 items-center justify-center
-          rounded-full border-2
-          ${isSelected ? "border-white dark:border-white" : "border-ffgreen"}`}
+          rounded-full border-2 
+          ${error ? "border-red-500" : "border-ffblue dark:border-ffgreen"} 
+          ${isSelected ? "border-white dark:border-white" : ""}`}
       >
         {isSelected && <span className="size-3 rounded-full bg-white" />}
       </span>

@@ -37,6 +37,7 @@ model Order {
   keepNegatives  Boolean   @default(false)
   status         String    @default("New")
   isHalfFrame    Boolean   @default(false)
+  halfFrameQty   Int       @default(0)
   filmType       OrderType @default(FilmRoll)
   totalPrice     Float?
   createdAt      DateTime  @default(now())

@@ -44,14 +44,15 @@ export default function OrderStorePage() {
     keepNegatives: null,
     filmtype: "35mm",
     isHalfFrame: null,
-    halfFrameQty: 1,
+    halfFrameQty: 0,
   });
   const isPrintService =
     form.services === "Print Only" || form.services === "Print and email";
 
   const totalPrice = useMemo(() => {
+    const serviceNotSelected = !form.services;
     const qty = form.quantity || 0;
-    const hfQty = form.halfFrameQty || 0;
+    const hfQty = serviceNotSelected ? 0 : form.halfFrameQty || 0;
 
     if (isPrintService) {
       const printUnitPrice = printPrices[indexes.size] ?? 0;
@@ -137,6 +138,7 @@ export default function OrderStorePage() {
         {selectedSection === 2 && (
           <FilmOptions
             quantity={form.quantity}
+            halfFrameQty={form.halfFrameQty}
             isHalfFrame={form.isHalfFrame}
             keepNegatives={form.keepNegatives}
             currentSection={selectedSection}

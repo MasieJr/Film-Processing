@@ -32,16 +32,13 @@ export default async function StorePage({ params }: Props) {
         <section id="hero">
           <Hero store={store} />
         </section>
-
         <section id="services" className="animate-section-reveal">
           <Services />
         </section>
-
         <section id="location" className="animate-section-reveal">
           <Location store={store} />
         </section>
       </main>
-
       <Footer />
     </div>
   );

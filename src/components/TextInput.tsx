@@ -48,7 +48,7 @@ export default function TextInput({
         aria-describedby={hasError ? errorId : undefined}
         placeholder={placeholder ? `e.g. ${placeholder}` : undefined}
         autoComplete={autoComplete}
-        className={`border ${hasError ? "border-red-500" : "border-ffgreen"} rounded-lg h-12 px-3 dark:bg-[#252525] bg-gray-50 text-lg`}
+        className={`border ${hasError ? "border-red-500" : "border-ffblue dark:border-ffgreen"} rounded-lg h-12 px-3 dark:bg-[#252525] bg-gray-50 text-lg`}
         onChange={(e) => updateFields({ [valueType]: e.target.value })}
         onBlur={() => onBlur(valueType)}
         value={value}

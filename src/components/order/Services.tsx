@@ -132,9 +132,9 @@ export default function Services({
         )}
       </div>
       <div className="mt-auto pt-8">
-        <div className="flex items-baseline space-x-2">
-          <span className="text-xl font-bold">Total:</span>
-          <span className="text-2xl font-bold text-red-500">R{price}</span>
+        <div className="rounded-md bg-ffblue/50 dark:bg-ffgreen/50 p-3 flex items-center justify-between mt-4">
+          <span className="text-lg font-medium">Total Price</span>
+          <span className="text-2xl font-bold">R{price}</span>
         </div>
         <SectionButton
           changeSection={changeSection}

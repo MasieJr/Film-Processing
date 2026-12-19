@@ -53,36 +53,36 @@ const services = [
 
 export default function Services() {
   return (
-    <section id="services" className="py-24 border-t border-[#41B544]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <h2 className="text-3xl font-bold tracking-tight text-[#41B544]">
+    <section
+      id="services"
+      className="py-10 border-t border-ffblue dark:border-ffgreen"
+    >
+      <div className="p-5 space-y-4 max-w-lg mx-auto">
+        <div className="max-w-2xl mx-auto mb-10">
+          <h2 className="text-4xl font-bold tracking-tight">
             Services Offered
           </h2>
         </div>
-
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {services.map((service) => (
             <div
               key={service.id}
-              className="p-8 rounded-3xl bg-gray-50 dark:bg-neutral-900 border border-[#41B544] hover:border-neutral-700 transition-all group flex flex-col justify-between"
+              className="p-5 rounded-3xl dark:bg-[#252525] bg-gray-50 border border-ffblue dark:border-ffgreen hover:border-neutral-700 transition-all group flex flex-col justify-between"
             >
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-[#41B544]/10 text-[#41B544] flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                <div className="w-12 h-12 rounded-2xl bg-ffblue/10 text-ffblue dark:bg-ffgreen/10 dark:text-ffgreen flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                   {service.icon}
                 </div>
-                <h3 className="text-xl font-bold text-black dark:text-white mb-2">
-                  {service.service}
-                </h3>
-                <p className="text-neutral-400 text-sm leading-relaxed mb-6">
+                <h3 className="text-2xl font-bold mb-2">{service.service}</h3>
+                <p className="text-gray-700 dark:text-gray-400 text-sm font-semibold leading-relaxed mb-6">
                   {service.description}
                 </p>
               </div>
-              <div className="border-t border-[#41B544] pt-4 flex items-center justify-between">
-                <span className="text-xs text-neutral-500">From</span>
-                <span className="text-lg font-bold text-black dark:text-white">
-                  {service.price}
+              <div className="border-t border-ffblue dark:border-ffgreen pt-4 flex items-center justify-between">
+                <span className="text-sm font-semibold text-gray-700 dark:text-gray-400">
+                  From
                 </span>
+                <span className="text-lg font-bold">{service.price}</span>
               </div>
             </div>
           ))}
