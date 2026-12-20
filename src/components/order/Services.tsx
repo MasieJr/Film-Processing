@@ -11,8 +11,12 @@ import {
   devSurcharge,
   OrderFormData,
   RadioIndexes,
+  servicesObj,
+  printsSizesObj,
+  finishesObj,
 } from "@/lib/services";
 import SectionHeader from "./sections/SectionHeader";
+import RadioCard from "./services/RadioCard";
 
 type ServicesProps = {
   form: OrderFormData;
@@ -35,7 +39,6 @@ export default function Services({
 }: ServicesProps) {
   // const service = services[indexes.service];
   const [showErrors, setShowErrors] = useState<boolean>(false);
-  const PRINTING_SERVICES = ["Print and email", "Print Only"] as const;
   const isPrinting =
     form.services === "Print Only" || form.services === "Print and email";
 
@@ -43,7 +46,6 @@ export default function Services({
     //user can select email and leave the other nulls since no printing
     if (!form.services) {
       setShowErrors(true);
-      alert("Please select a service for your film");
       return;
     } else if (
       // if service has printing in it check if size and finish are not null
@@ -51,14 +53,13 @@ export default function Services({
       (form.selectedSize === null || form.selectedFinish === null)
     ) {
       setShowErrors(true);
-      //temp alerts fix ui later
-      alert("Please select the printing sizes or the paper finish");
       return;
     }
     changeSection(currentSection + 1);
   };
 
   const selectService = (index: number, type: string) => {
+    setShowErrors(false);
     switch (type) {
       case "size":
         changeIndex({ size: index });
@@ -69,18 +70,14 @@ export default function Services({
         changeIndex({ service: index });
         updateFields({
           services: selectedService,
-          ...(selectedService !== "Print Only" &&
-          selectedService !== "Print and email"
+          ...(selectedService !== "Print and email"
             ? {
                 selectedSize: null,
                 selectedFinish: null,
               }
             : {}),
         });
-        if (
-          selectedService !== "Print Only" &&
-          selectedService !== "Print and email"
-        ) {
+        if (selectedService !== "Print and email") {
           changeIndex({ size: -1, finish: -1 });
         }
         break;
@@ -91,7 +88,9 @@ export default function Services({
         break;
     }
   };
-
+  const serviceError = showErrors && form.services == null;
+  const sizeError = showErrors && form.selectedSize == null;
+  const finishError = showErrors && form.selectedFinish == null;
   return (
     <div className="w-full max-w-lg mx-auto px-5 py-6 flex flex-col flex-1">
       <SectionHeader
@@ -99,35 +98,36 @@ export default function Services({
         subHeading="
         Please selected the services you want us to do."
       />
-      {/* redo the radio buttons into cards after  */}
       <div className="space-y-3 min-h-0">
-        <RadioGroup
+        <RadioCard
           type="service"
           label="Select Service"
-          options={services}
+          object={servicesObj}
           selectedIndex={indexes.service}
           onChange={selectService}
-          price={prices}
+          gridColumns={"grid-cols-2"}
+          error={serviceError}
         />
-        {/* Prints Sizes */}
         {isPrinting && (
-          <RadioGroup
+          <RadioCard
             type="size"
             label="Print Size"
-            options={printsSizes}
+            object={printsSizesObj}
             selectedIndex={indexes.size}
             onChange={selectService}
-            price={printPrices}
+            gridColumns="grid-cols-1"
+            error={sizeError}
           />
         )}
-        {/** --- Paper Finish --- **/}
         {isPrinting && (
-          <RadioGroup
+          <RadioCard
             type="finish"
             label="Paper Finish"
-            options={finishes}
+            object={finishesObj}
             selectedIndex={indexes.finish}
             onChange={selectService}
+            gridColumns="grid-cols-2"
+            error={finishError}
           />
         )}
       </div>
