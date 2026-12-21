@@ -65,14 +65,11 @@ const initialOrders = [
   },
 ];
 
-type AdminProps = {
-  slug: string;
-};
-
-export default function AdminDashboard({ slug }: AdminProps) {
+export default function AdminDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [orders, setOrders] = useState(initialOrders);
   const [editingOrder, setEditingOrder] = useState<any | null>(null);
+  const [store, setStore] = useState<string>("");
 
   // Modals & Selection State
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
@@ -94,15 +91,6 @@ export default function AdminDashboard({ slug }: AdminProps) {
   const [analytics, setAnalytics] = useState<any>(null);
   const [timeframe, setTimeframe] = useState<"week" | "month">("month");
   const router = useRouter();
-
-  const store = stores[slug as keyof typeof stores];
-  if (!store) {
-    return (
-      <main className="min-h-screen flex items-center justify-center">
-        <h1 className="text-2xl font-bold">Store not found</h1>
-      </main>
-    );
-  }
 
   // UI State
   const [dropDowns, setDropDowns] = useState({
@@ -151,15 +139,32 @@ export default function AdminDashboard({ slug }: AdminProps) {
     documentTitle: `WorkOrder_${selectedOrder?.id}`,
   });
 
-  const fetchOrders = async (shop: string) => {
+  const fetchOrders = async () => {
     try {
-      const res = await fetch(`/api/${shop}/orders`);
+      const res = await fetch("/api/orders");
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
       const data = await res.json();
       setOrders(data);
     } catch (error) {
       console.error("Failed to fetch orders:", error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const getStore = async () => {
+    try {
+      const res = await fetch("/api/store");
+      if (!res.ok) {
+        router.replace("/login");
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      const data = await res.json();
+      setStore(data.store);
+    } catch (error) {
+      console.error("Failed to fetch the store:", error);
     }
   };
 
@@ -172,7 +177,8 @@ export default function AdminDashboard({ slug }: AdminProps) {
   }, [timeframe]);
 
   useEffect(() => {
-    fetchOrders(slug);
+    getStore();
+    fetchOrders();
   }, []);
 
   if (isLoading || !analytics) {
@@ -201,7 +207,7 @@ export default function AdminDashboard({ slug }: AdminProps) {
         method: "PATCH",
         body: JSON.stringify({ status: status }),
       });
-      if (updateRes.ok) fetchOrders(slug);
+      if (updateRes.ok) fetchOrders();
     } catch (error) {
       console.error(error);
     }
@@ -210,7 +216,7 @@ export default function AdminDashboard({ slug }: AdminProps) {
   // Print Docket
   const handlePrint = () => {
     handlePrint1(); //change name to something better
-    changeStatus(slug === "cresta" ? "Pending" : "Waiting");
+    // changeStatus(slug === "cresta" ? "Pending" : "Waiting");
     setSelectedOrder(null);
   };
 
@@ -223,12 +229,12 @@ export default function AdminDashboard({ slug }: AdminProps) {
     }
 
     try {
-      const updateRes = await fetch(`/api/${slug}/collection`, {
+      const updateRes = await fetch(`/api/collection`, {
         method: "POST",
       });
       if (updateRes.ok) {
         const data = await updateRes.json();
-        await fetchOrders(slug);
+        await fetchOrders();
 
         if (data.pdfUrl) {
           window.open(data.pdfUrl, "_blank", "noopener,noreferrer");
@@ -326,11 +332,11 @@ export default function AdminDashboard({ slug }: AdminProps) {
 
       if (!res.ok) throw new Error("Update failed");
 
-      await fetchOrders(slug);
+      await fetchOrders();
     } catch (err) {
       console.error(err);
       alert("Failed to save. Reverting changes...");
-      fetchOrders(slug);
+      fetchOrders();
     }
   };
 
@@ -395,7 +401,7 @@ export default function AdminDashboard({ slug }: AdminProps) {
       setAddOrderFile(null);
       setIsAddOrderSendOpen(false);
       setUploadProgress(0);
-      fetchOrders(slug);
+      fetchOrders();
     } catch (error) {
       console.error(error);
       alert("Something went wrong with the file upload.");
@@ -472,6 +478,12 @@ export default function AdminDashboard({ slug }: AdminProps) {
       }
     }
   });
+
+  if (!store) {
+    {
+      router.replace("/login"); // or router.replace("/login") so they can't click "Back"
+    }
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[#121212] pb-20">
@@ -605,7 +617,8 @@ export default function AdminDashboard({ slug }: AdminProps) {
             formatDate={formatDate}
             editOrder={setEditingOrder}
           />
-          {slug != "cresta" && (
+          {/* changing from slug based admin.to session based */}
+          {/* {slug != "cresta" && (
             <DropDownList
               onClick={openDropdown}
               open={dropDowns.awaitingOrder}
@@ -619,20 +632,20 @@ export default function AdminDashboard({ slug }: AdminProps) {
               editOrder={setEditingOrder}
             />
           )}
-          {slug != "cresta" && (
-            <DropDownList
-              onClick={openDropdown}
-              open={dropDowns.collectedOrder}
-              orders={displayedOrders.filter(
-                (order) => order.status === "Collected",
-              )}
-              type="collectedOrder"
-              name="Collected Orders"
-              btnClick={setSelectedOrder}
-              formatDate={formatDate}
-              editOrder={setEditingOrder}
-            />
-          )}
+          {slug != "cresta" && ( */}
+          <DropDownList
+            onClick={openDropdown}
+            open={dropDowns.collectedOrder}
+            orders={displayedOrders.filter(
+              (order) => order.status === "Collected",
+            )}
+            type="collectedOrder"
+            name="Collected Orders"
+            btnClick={setSelectedOrder}
+            formatDate={formatDate}
+            editOrder={setEditingOrder}
+          />
+          {/* )} */}
           <DropDownList
             onClick={openDropdown}
             open={dropDowns.pendingOrder}
@@ -700,7 +713,7 @@ export default function AdminDashboard({ slug }: AdminProps) {
 
       {showSuccessModal && (
         <SuccessModal
-          fetchOrders={() => fetchOrders(slug)}
+          fetchOrders={() => fetchOrders()}
           setSelectedOrder={setSelectedOrder}
           setShowSuccessModal={setShowSuccessModal}
         />

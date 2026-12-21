@@ -23,6 +23,7 @@ model Store {
   mapUrl       String?
   Collections  Collection[]
   orders       Order[]
+  passwordHash String?
 }
 
 model Order {

@@ -1,29 +1,23 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/configs/prisma";
+import { getStoreSession } from "@/lib/auth/store-session";
 
-// 1. GET: Admin fetches all orders
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ store: string }> },
-) {
+export async function GET(request: Request) {
   try {
-    const { store } = await params;
-
-    const shop = await prisma.store.findUnique({
-      where: {
-        slug: store,
-      },
-    });
-
-    if (!shop) {
-      return NextResponse.json({ error: "Invalid store" }, { status: 400 });
+    const session = await getStoreSession();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
     }
+    console.log(session.storeId);
     const orders = await prisma.order.findMany({
       where: {
-        store_id: shop.id,
+        store_id: session.storeId,
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: {
+        createdAt: "desc",
+      },
     });
+
     return NextResponse.json(orders);
   } catch (error) {
     console.error("Database Error:", error);

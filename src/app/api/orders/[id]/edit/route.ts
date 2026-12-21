@@ -1,43 +1,48 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
-
-const pool = new Pool({ connectionString: process.env.DATABASE_URL as string });
-const adapter = new PrismaPg(pool);
-const prisma = new PrismaClient({ adapter });
+import { prisma } from "@/configs/prisma";
+import { getStoreSession } from "@/lib/auth/store-session";
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const body = await request.json();
-  const { id: orderId } = await params;
-
   try {
-    const updated = await prisma.order.update({
-      where: { id: orderId, status: "Pending" },
-      data: {
-        customerName: body.customerName,
-        email: body.email,
-        phone: body.phone,
-        status: body.status ? "Completed" : "Pending",
-      },
+    const session = await getStoreSession();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
+    }
+    const { id: orderId } = await params;
+    const body = await request.json();
+    const existingOrder = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { status: true },
     });
-    return NextResponse.json(updated);
-  } catch (error: any) {
-    if (error.code === "P2025") {
-      const safeUpdate = await prisma.order.update({
-        where: { id: orderId },
-        data: {
-          customerName: body.customerName,
-          email: body.email,
-          phone: body.phone,
-        },
-      });
-      return NextResponse.json(safeUpdate);
+
+    if (!existingOrder) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
+    const updated = await prisma.order.update({
+      where: { id: orderId },
+      data: {
+        ...(body.customerName !== undefined && {
+          customerName: body.customerName,
+        }),
+        ...(body.email !== undefined && { email: body.email }),
+        ...(body.phone !== undefined && { phone: body.phone }),
+        // Only allow changing status if the order is currently Pending
+        ...(existingOrder.status === "Pending" &&
+          body.status !== undefined && {
+            status:
+              body.status === true || body.status === "Completed"
+                ? "Completed"
+                : "Pending",
+          }),
+      },
+    });
+
+    return NextResponse.json(updated);
+  } catch (error) {
     console.error("API Update Error:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },

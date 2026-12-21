@@ -1,15 +1,24 @@
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
+import { resend } from "@/configs/resend";
 import { prisma } from "@/configs/prisma";
+import { getStoreSession } from "@/lib/auth/store-session";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
-// 1. GET: Admin fetches all orders
+//get orders for that store
 export async function GET() {
   try {
+    const session = await getStoreSession();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
+    }
     const orders = await prisma.order.findMany({
-      orderBy: { createdAt: "desc" },
+      where: {
+        store_id: session.storeId,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
     });
+
     return NextResponse.json(orders);
   } catch (error) {
     console.error("Database Error:", error);
@@ -24,17 +33,14 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-
     const store = await prisma.store.findUnique({
       where: {
         slug: body.store,
       },
     });
-
     if (!store) {
       return NextResponse.json({ error: "Invalid store" }, { status: 400 });
     }
-
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phoneRegex = /^\+?[0-9\s\-()]{10,15}$/;
     if (!body.email || !emailRegex.test(body.email)) {
@@ -43,18 +49,12 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-
     if (!body.phone || !phoneRegex.test(body.phone)) {
       return NextResponse.json(
         { error: "Invalid phone number provided" },
         { status: 400 },
       );
     }
-
-    const chosenService = body.services || "";
-
-    // const isPrintingService = chosenService.toLowerCase().includes("print");
-
     const newOrder = await prisma.order.create({
       data: {
         store: {
