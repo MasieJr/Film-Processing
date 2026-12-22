@@ -6,7 +6,6 @@ import DropDownList from "@/components/DropDownList";
 import ViewModal from "@/components/modals/ViewModal";
 import SuccessModal from "@/components/modals/SuccessModal";
 import { Calendar, Plus, Search, Truck, X } from "lucide-react";
-import AddOrder from "@/components/modals/AddOrder";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -21,6 +20,7 @@ import DashboardAnalytics from "@/components/DashboardAnalytics";
 import { useRouter } from "next/navigation";
 import PreviewOrders from "./modals/PreviewOrders";
 import { fetchDashboardAnalytics } from "@/actions/analytics";
+import { uploadMultipartFile } from "@/lib/upload/multipart-upload";
 
 //lazy me
 const initialOrders = [
@@ -73,18 +73,13 @@ export default function AdminDashboard() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
-  const [isaddOrderSendOpen, setIsAddOrderSendOpen] = useState(false);
 
   // Upload State
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [isaddOrderSending, setIsaddOrderSending] = useState(false);
 
   // Form State
   const [searchQuery, setSearchQuery] = useState("");
-  const [addOrderName, setAddOrderName] = useState("");
-  const [addOrderEmail, setAddOrderEmail] = useState("");
-  const [addOrderFile, setAddOrderFile] = useState<File | null>(null);
   const [analytics, setAnalytics] = useState<any>(null);
   const [timeframe, setTimeframe] = useState<"week" | "month">("month");
   const router = useRouter();
@@ -273,11 +268,6 @@ export default function AdminDashboard() {
     }
   };
 
-  const closeAddOrder = () => {
-    setIsAddOrderSendOpen(false);
-    setAddOrderFile(null);
-  };
-
   const closeView = () => {
     setSelectedFile(null);
     setSelectedOrder(null);
@@ -290,39 +280,10 @@ export default function AdminDashboard() {
     setUploadProgress(0);
 
     try {
-      const urlRes = await fetch("/api/upload", {
-        method: "POST",
-        body: JSON.stringify({
-          filename: selectedFile.name,
-          contentType: selectedFile.type || "application/zip",
-          customerName: selectedOrder.customerName,
-          createdAt: selectedOrder.createdAt,
-        }),
+      const finalFileKey = await uploadMultipartFile({
+        file: selectedFile,
+        onProgress: setUploadProgress,
       });
-      const { uploadUrl, finalFileKey } = await urlRes.json();
-
-      await new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("PUT", uploadUrl, true);
-        xhr.setRequestHeader(
-          "Content-Type",
-          selectedFile.type || "application/zip",
-        );
-
-        xhr.upload.onprogress = (event) => {
-          if (event.lengthComputable) {
-            setUploadProgress(Math.round((event.loaded / event.total) * 100));
-          }
-        };
-
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.response);
-          else reject(new Error(`Upload failed: ${xhr.status}`));
-        };
-        xhr.onerror = () => reject(new Error("Network Error"));
-        xhr.send(selectedFile);
-      });
-
       const updateRes = await fetch(`/api/orders/${selectedOrder.id}`, {
         method: "PATCH",
         body: JSON.stringify({ fileUrl: finalFileKey, status: "Completed" }),
@@ -363,77 +324,6 @@ export default function AdminDashboard() {
       console.error(err);
       alert("Failed to save. Reverting changes...");
       fetchOrders();
-    }
-  };
-
-  const handleAddOrderSendSubmit = async () => {
-    if (!addOrderEmail || !addOrderFile) return;
-    setIsaddOrderSending(true);
-    setIsUploading(true);
-    setUploadProgress(0);
-
-    try {
-      const urlRes = await fetch("/api/upload", {
-        method: "POST",
-        body: JSON.stringify({
-          filename: addOrderFile.name,
-          contentType: addOrderFile.type || "application/zip",
-        }),
-      });
-      const { uploadUrl, finalFileKey } = await urlRes.json();
-
-      await new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("PUT", uploadUrl, true);
-        xhr.setRequestHeader(
-          "Content-Type",
-          addOrderFile.type || "application/zip",
-        );
-
-        xhr.upload.onprogress = (event) => {
-          if (event.lengthComputable) {
-            setUploadProgress(Math.round((event.loaded / event.total) * 100));
-          }
-        };
-
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.response);
-          else reject(new Error(`Upload failed: ${xhr.status}`));
-        };
-        xhr.onerror = () => reject(new Error("Network Error"));
-        xhr.send(addOrderFile);
-      });
-
-      const res = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName: addOrderName || "Walk-in Customer",
-          email: addOrderEmail,
-          phone: "0123456789",
-          services: "addOrder Delivery",
-          quantity: 1,
-          salesPerson: "Shop Upload",
-          totalPrice: 0.0,
-          status: "Completed",
-          fileUrl: finalFileKey,
-        }),
-      });
-
-      if (!res.ok) throw new Error("Failed to create addOrder order");
-
-      setAddOrderEmail("");
-      setAddOrderName("");
-      setAddOrderFile(null);
-      setIsAddOrderSendOpen(false);
-      setUploadProgress(0);
-      fetchOrders();
-    } catch (error) {
-      console.error(error);
-      alert("Something went wrong with the file upload.");
-    } finally {
-      setIsaddOrderSending(false);
-      setIsUploading(false);
     }
   };
 
@@ -511,14 +401,6 @@ export default function AdminDashboard() {
                 </button>
               )}
             </div>
-
-            <button
-              onClick={() => setIsAddOrderSendOpen(true)}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-[#41B544] text-white rounded-2xl font-bold hover:bg-[#359638] active:scale-95 transition-all shadow-lg shadow-[#41B544]/20 whitespace-nowrap"
-            >
-              <Plus size={20} />
-              <span className="hidden sm:inline">Add Order</span>
-            </button>
           </div>
         </div>
       </div>
@@ -705,21 +587,6 @@ export default function AdminDashboard() {
           fetchOrders={() => fetchOrders()}
           setSelectedOrder={setSelectedOrder}
           setShowSuccessModal={setShowSuccessModal}
-        />
-      )}
-
-      {isaddOrderSendOpen && (
-        <AddOrder
-          addOrderEmail={addOrderEmail}
-          addOrderFile={addOrderFile}
-          addOrderName={addOrderName}
-          closeAddOrder={closeAddOrder}
-          handleAddOrderSendSubmit={handleAddOrderSendSubmit}
-          isAddOrderSending={isaddOrderSending}
-          setAddOrderEmail={setAddOrderEmail}
-          setAddOrderFile={setAddOrderFile}
-          setAddOrderName={setAddOrderName}
-          uploadProgress={uploadProgress}
         />
       )}
 
