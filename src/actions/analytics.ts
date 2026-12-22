@@ -54,7 +54,7 @@ export async function fetchDashboardAnalytics(timeframe: Timeframe = "week") {
   previousStart.setHours(0, 0, 0, 0);
   previousEnd.setHours(23, 59, 59, 999);
   // Scope queries to the authenticated store if your schema has a storeId/storeName relation
-  const storeFilter = { storeId: session.storeId };
+  const storeFilter = { store_id: session.storeId };
 
   const [currentOrdersRaw, prevOrdersRaw] = await Promise.all([
     prisma.order.findMany({
