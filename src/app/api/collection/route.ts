@@ -5,6 +5,7 @@ import puppeteer from "puppeteer";
 
 import { prisma } from "@/configs/prisma";
 import { S3 } from "@/configs/cloudflare";
+import { getStoreSession } from "@/lib/auth/store-session";
 
 function escapeHtml(value: unknown): string {
   return String(value ?? "")
@@ -15,28 +16,18 @@ function escapeHtml(value: unknown): string {
     .replace(/'/g, "&#039;");
 }
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ store: string }> },
-) {
+//creates collection pdf
+export async function POST() {
   let browser;
-
   try {
-    const { store } = await params;
-
-    // 1. Find shop
-    const shop = await prisma.store.findUnique({
-      where: { slug: store },
-    });
-
-    if (!shop) {
-      return NextResponse.json({ error: "Invalid store" }, { status: 400 });
+    const session = await getStoreSession();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
     }
-
     // 2. Fetch orders waiting for collection
     const orders = await prisma.order.findMany({
       where: {
-        store_id: shop.id,
+        store_id: session.storeId,
         status: "Waiting",
       },
       orderBy: {
@@ -64,9 +55,6 @@ export async function POST(
       hour: "2-digit",
       minute: "2-digit",
     });
-
-    const shopName =
-      shop.name || store.charAt(0).toUpperCase() + store.slice(1);
 
     const rows = orders
       .map(
@@ -154,7 +142,7 @@ export async function POST(
             <div class="title">Driver Collection List</div>
           </div>
           <div class="details">
-            <div><strong>Branch:</strong> ${escapeHtml(shopName)}</div>
+            <div><strong>Branch:</strong> ${escapeHtml(session.storeName)}</div>
             <div><strong>Date:</strong> ${formattedDate}</div>
             <div><strong>Time:</strong> ${formattedTime}</div>
           </div>
@@ -235,7 +223,7 @@ export async function POST(
     browser = null;
 
     // 5. Upload PDF to Cloudflare R2
-    const fileKey = `${store}/${formattedDate}.pdf`;
+    const fileKey = `${session.storeName}/${formattedDate}.pdf`;
 
     await S3.send(
       new PutObjectCommand({
@@ -244,7 +232,7 @@ export async function POST(
         Body: pdf,
         ContentType: "application/pdf",
         Metadata: {
-          shop: store,
+          shop: session.storeName,
           orderCount: String(orders.length),
         },
       }),
@@ -262,7 +250,7 @@ export async function POST(
 
     const newBatch = await prisma.collection.create({
       data: {
-        store_id: shop.id,
+        store_id: session.storeId,
         pdfUrl: downloadUrl,
       },
     });

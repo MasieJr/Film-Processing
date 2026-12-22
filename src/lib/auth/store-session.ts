@@ -19,7 +19,7 @@ export async function getStoreSession() {
     },
     select: {
       id: true,
-      name: true,
+      slug: true,
     },
   });
   if (!store) {
@@ -27,6 +27,6 @@ export async function getStoreSession() {
   }
   return {
     storeId: store.id,
-    storeName: store.name,
+    storeName: store.slug,
   };
 }

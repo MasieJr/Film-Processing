@@ -78,6 +78,7 @@ export const surcharges = [144, 144, 500, 600];
 export const devSurcharge = 90;
 
 export interface OrderFormData {
+  createdAt: string | Date;
   customerName: string;
   email: string;
   phone: string;

@@ -33,6 +33,7 @@ export default function OrderStorePage() {
   });
 
   const [form, setForm] = useState<OrderFormData>({
+    createdAt: "",
     customerName: "",
     email: "",
     phone: "",

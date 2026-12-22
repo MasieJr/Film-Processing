@@ -1,25 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/configs/prisma";
+import { getStoreSession } from "@/lib/auth/store-session";
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ store: string }> },
-) {
+// mark waiting order tp collected for the store
+export async function PATCH() {
   try {
-    const { store } = await params;
-
-    const shop = await prisma.store.findUnique({
-      where: {
-        slug: store,
-      },
-    });
-
-    if (!store) {
-      return NextResponse.json({ error: "Invalid store" }, { status: 400 });
+    const session = await getStoreSession();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
     }
     const orders = await prisma.order.updateMany({
       where: {
         status: "Waiting",
+        store_id: session.storeId,
       },
       data: {
         status: "Collected",
