@@ -1,6 +1,5 @@
 "use client";
-
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useReactToPrint } from "react-to-print";
 import OrderPdfTemplate from "@/components/OrderPdfTemplate";
 import DropDownList from "@/components/DropDownList";
@@ -8,7 +7,6 @@ import ViewModal from "@/components/modals/ViewModal";
 import SuccessModal from "@/components/modals/SuccessModal";
 import { Calendar, Plus, Search, Truck, X } from "lucide-react";
 import AddOrder from "@/components/modals/AddOrder";
-import AutoRefresh from "@/components/AutoRefresh";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -19,11 +17,10 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import EditCustomerModal from "@/components/modals/EditCustomerModal";
-import { fetchDashboardAnalytics } from "@/actions/analytics";
 import DashboardAnalytics from "@/components/DashboardAnalytics";
-import { stores } from "@/lib/stores";
 import { useRouter } from "next/navigation";
 import PreviewOrders from "./modals/PreviewOrders";
+import { fetchDashboardAnalytics } from "@/actions/analytics";
 
 //lazy me
 const initialOrders = [
@@ -139,9 +136,13 @@ export default function AdminDashboard() {
     documentTitle: `WorkOrder_${selectedOrder?.id}`,
   });
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     try {
       const res = await fetch("/api/orders");
+      if (res.status === 401) {
+        router.replace("/login");
+        return;
+      }
       if (!res.ok) {
         throw new Error(`HTTP error! status: ${res.status}`);
       }
@@ -152,34 +153,59 @@ export default function AdminDashboard() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const getStore = async () => {
-    try {
-      const res = await fetch("/api/store");
-      if (!res.ok) {
-        router.replace("/login");
-        throw new Error(`HTTP error! status: ${res.status}`);
-      }
-      const data = await res.json();
-      setStore(data.store);
-    } catch (error) {
-      console.error("Failed to fetch the store:", error);
-    }
-  };
+  }, [router]);
 
   useEffect(() => {
+    let cancelled = false;
+    async function initDashboard() {
+      try {
+        const storeRes = await fetch("/api/store");
+        if (storeRes.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        if (!storeRes.ok) {
+          throw new Error(`HTTP error! status: ${storeRes.status}`);
+        }
+        const storeData = await storeRes.json();
+        if (!cancelled) {
+          setStore(storeData.store);
+        }
+        await fetchOrders();
+      } catch (error) {
+        console.error("Failed to initialize dashboard:", error);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    initDashboard();
+    return () => {
+      cancelled = true;
+    };
+  }, [router, fetchOrders]);
+
+  useEffect(() => {
+    let cancelled = false;
     async function loadData() {
-      const data = await fetchDashboardAnalytics(timeframe);
-      setAnalytics(data);
+      try {
+        const data = await fetchDashboardAnalytics(timeframe);
+        if (!cancelled) {
+          setAnalytics(data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch analytics:", error);
+        if (error instanceof Error && error.message === "Unauthorized") {
+          router.replace("/login");
+        }
+      }
     }
     loadData();
-  }, [timeframe]);
-
-  useEffect(() => {
-    getStore();
-    fetchOrders();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [timeframe, router]);
 
   if (isLoading || !analytics) {
     return (
@@ -216,7 +242,7 @@ export default function AdminDashboard() {
   // Print Docket
   const handlePrint = () => {
     handlePrint1(); //change name to something better
-    // changeStatus(slug === "cresta" ? "Pending" : "Waiting");
+    changeStatus(store.toLowerCase() === "cresta" ? "Pending" : "Waiting");
     setSelectedOrder(null);
   };
 
@@ -407,6 +433,7 @@ export default function AdminDashboard() {
       alert("Something went wrong with the file upload.");
     } finally {
       setIsaddOrderSending(false);
+      setIsUploading(false);
     }
   };
 
@@ -446,44 +473,6 @@ export default function AdminDashboard() {
 
     return `${hours}:${minutes} ${day} ${month} ${year}`;
   };
-
-  const uniqueMonths = new Set<string>();
-  orders.forEach((order) => {
-    const rawDate = order.createdAt;
-    if (rawDate) {
-      const safeDateString = String(rawDate).replace(" ", "T");
-      const dateObj = new Date(safeDateString);
-      if (!isNaN(dateObj.getTime())) {
-        uniqueMonths.add(dateObj.toLocaleString("en-GB", { month: "short" }));
-      }
-    }
-  });
-
-  const today = new Date();
-  const lastSevenDay = new Set<string>();
-  for (let i = 1; i < 7; i++) {
-    const d = new Date();
-    d.setDate(today.getDate() - i);
-    lastSevenDay.add(
-      `${d.getDate()} ${d.toLocaleString("en-GB", { month: "short" })}`,
-    );
-  }
-  orders.forEach((order) => {
-    const rawDate = order.createdAt;
-    if (rawDate) {
-      const safeDateString = String(rawDate).replace(" ", "T");
-      const dateObj = new Date(safeDateString);
-      if (!isNaN(dateObj.getTime())) {
-        uniqueMonths.add(dateObj.toLocaleString("en-GB", { month: "short" }));
-      }
-    }
-  });
-
-  if (!store) {
-    {
-      router.replace("/login"); // or router.replace("/login") so they can't click "Back"
-    }
-  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[#121212] pb-20">
@@ -537,7 +526,7 @@ export default function AdminDashboard() {
       <div className="max-w-7xl mx-auto px-4 mt-8">
         <DashboardAnalytics analytics={analytics} timeframe={timeframe} />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 mb-8 mt-8 justfy-between">
+        <div className="grid grid-cols-1 md:grid-cols-2 mb-8 mt-8 justify-between">
           <div className="mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
             <div className="flex items-center gap-2">
               <Calendar className="w-5 h-5 text-gray-400" />
@@ -618,7 +607,7 @@ export default function AdminDashboard() {
             editOrder={setEditingOrder}
           />
           {/* changing from slug based admin.to session based */}
-          {/* {slug != "cresta" && (
+          {store.toLowerCase() !== "cresta" && (
             <DropDownList
               onClick={openDropdown}
               open={dropDowns.awaitingOrder}
@@ -632,20 +621,20 @@ export default function AdminDashboard() {
               editOrder={setEditingOrder}
             />
           )}
-          {slug != "cresta" && ( */}
-          <DropDownList
-            onClick={openDropdown}
-            open={dropDowns.collectedOrder}
-            orders={displayedOrders.filter(
-              (order) => order.status === "Collected",
-            )}
-            type="collectedOrder"
-            name="Collected Orders"
-            btnClick={setSelectedOrder}
-            formatDate={formatDate}
-            editOrder={setEditingOrder}
-          />
-          {/* )} */}
+          {store.toLowerCase() !== "cresta" && (
+            <DropDownList
+              onClick={openDropdown}
+              open={dropDowns.collectedOrder}
+              orders={displayedOrders.filter(
+                (order) => order.status === "Collected",
+              )}
+              type="collectedOrder"
+              name="Collected Orders"
+              btnClick={setSelectedOrder}
+              formatDate={formatDate}
+              editOrder={setEditingOrder}
+            />
+          )}
           <DropDownList
             onClick={openDropdown}
             open={dropDowns.pendingOrder}
