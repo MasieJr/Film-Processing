@@ -69,6 +69,7 @@
     "esbuild@0.28.2": true,
     "prisma@7.10.1": true,
     "@prisma/engines@7.10.1": true,
-    "puppeteer@25.16.0": true
+    "puppeteer@25.16.0": true,
+    "argon2@0.45.3": true
   }
 }
