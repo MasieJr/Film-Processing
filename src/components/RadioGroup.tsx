@@ -1,13 +1,17 @@
+import { RadioIndexes } from "@/lib/services";
+
 type RadioGroupProps = {
   label: string;
+  type: string;
   options: string[];
   selectedIndex: number;
-  onChange: (index: number) => void;
+  onChange: (index: number, type: string) => void;
   price?: number[];
 };
 
 export default function RadioGroup({
   label,
+  type,
   options,
   selectedIndex,
   onChange,
@@ -18,8 +22,6 @@ export default function RadioGroup({
       <label className="text-xl mb-3 font-medium">
         {label} <span></span>
       </label>
-
-      {/* The Options List */}
       <div className="flex flex-col space-y-3">
         {options.map((option, index) => {
           const isSelected = selectedIndex === index;
@@ -27,11 +29,10 @@ export default function RadioGroup({
           return (
             <button
               key={index}
-              onClick={() => onChange(index)}
-              type="button" // Important so it doesn't accidentally submit forms
+              onClick={() => onChange(index, type)}
+              type="button"
               className="flex items-center space-x-3 text-left w-full"
             >
-              {/* The Radio Circle */}
               <div
                 className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors
                 ${isSelected ? "border-[#41B544]" : "border-gray-400"}

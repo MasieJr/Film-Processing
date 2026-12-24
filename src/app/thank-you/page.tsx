@@ -1,60 +1,104 @@
 import Link from "next/link";
-import { CheckCircle, Mail, MapPin, ArrowRight, Clock } from "lucide-react";
-import ThankYouNote from "@/components/ThankYouNote";
 
-export default async function ThankYouPage({}) {
+type ThankYouProps = {
+  orderNumber: string;
+};
+
+export default function ThankYou({ orderNumber }: ThankYouProps) {
+  const steps = [
+    {
+      icon: "📦",
+      title: "Order confirmation",
+      description: "Your order details have been received.",
+    },
+    {
+      icon: "📷",
+      title: "Film processing",
+      description:
+        "Our team will process your film and prepare your selected services.",
+    },
+    {
+      icon: "🏬",
+      title: "Ready for collection",
+      description: "We'll notify you when your order is ready.",
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-white dark:bg-[#1e1e1e] flex items-center justify-center p-5">
-      <div className="max-w-xl w-full bg-[#F3F4F6] dark:bg-[#2c2c2c] border border-[#41B544] rounded-3xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <div className="p-8 md:p-10 flex flex-col items-center text-center">
-          {/* Success Icon */}
-          <div className="w-20 h-20 bg-green-100 dark:bg-green-900/30 text-[#41B544] rounded-full flex items-center justify-center mb-2">
-            <CheckCircle className="w-10 h-10" />
-          </div>
-
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
-            Order Received!
-          </h1>
-
-          <p className="text-gray-500 dark:text-gray-400 mb-4 text-lg">
-            Thank you! Your order has been successfully placed.
+    <main className="min-h-dvh bg-[#F6F4ED] px-5 py-8">
+      <div className="mx-auto flex w-full max-w-lg flex-col gap-8">
+        <section className="flex flex-col items-center gap-4 text-center pt-6">
+          <h2 className="text-3xl font-bold text-[#253D32]">Thank you!</h2>
+          <p className="text-xl font-semibold text-[#253D32]">
+            Your order has been submitted successfully
           </p>
 
-          <div className="w-full bg-white dark:bg-[#252525] rounded-2xl p-4 text-left mb-4 space-y-3">
-            <h3 className="font-bold text-sm text-gray-400 uppercase tracking-wider">
-              What happens next?
-            </h3>
-            <ThankYouNote
-              icon={Mail}
-              heading="Check Your Email"
-              text="We have sent a confirmation email with your full order details. (Don't forget to check your spam folder!)"
-            />
-            <ThankYouNote
-              icon={Clock}
-              heading="Turnaround Time"
-              text={
-                <>
-                  Please note it takes{" "}
-                  <span className="text-red-500">7 Days</span> to process the
-                  film unless stated otherwise. Please ask the sales Person for
-                  an <span className="text-red-500">ESTIMATE TURNAROUND</span>
-                </>
-              }
-            />
-          </div>
+          <p className="text-sm leading-relaxed text-[#657166]">
+            Your film processing order has been successfully submitted. We're
+            looking forward to bringing your memories back to life.
+          </p>
+        </section>
 
-          {/* Action Buttons */}
-          <div className="w-full space-y-3">
-            <Link
-              href="/"
-              className="w-full flex items-center justify-center gap-2 py-4 bg-[#41B544] text-white rounded-xl font-bold"
-            >
-              Return to Homepage
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
+        {/* Order reference */}
+        <section className="rounded-xl bg-[#E9E7DC] p-5">
+          <p className="text-xs font-semibold tracking-wider text-[#526052]">
+            YOUR ORDER REFERENCE
+          </p>
+
+          <p className="mt-2 text-xl font-bold text-[#253D32]">{orderNumber}</p>
+
+          <div className="my-4 border-t border-[#D3D2C7]" />
+
+          <p className="text-xs text-[#526052]">
+            We'll notify you when your order progresses.
+          </p>
+        </section>
+
+        {/* Next steps */}
+        <section className="space-y-5">
+          <h3 className="text-lg font-bold text-[#253D32]">
+            What happens next?
+          </h3>
+
+          {steps.map((step, index) => (
+            <div key={step.title} className="flex gap-4">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#DDE8DA] text-xl">
+                {step.icon}
+              </div>
+
+              <div className="space-y-1">
+                <h4 className="font-semibold text-[#253D32]">{step.title}</h4>
+
+                <p className="text-sm leading-relaxed text-[#657166]">
+                  {step.description}
+                </p>
+              </div>
+            </div>
+          ))}
+        </section>
+
+        {/* Closing message */}
+        <section className="rounded-xl bg-[#253D32] p-6 text-center">
+          <h3 className="text-lg font-bold text-white">
+            Every photo tells a story.
+          </h3>
+
+          <p className="mt-2 text-sm text-[#D8E1D6]">
+            Thank you for trusting Foto First with yours.
+          </p>
+        </section>
+
+        <Link
+          href="/"
+          className="rounded-xl bg-[#52785B] px-5 py-4 text-center font-semibold text-white transition hover:bg-[#3F6549]"
+        >
+          Back to home
+        </Link>
+
+        <p className="text-center text-xs text-[#8A8B7E]">
+          Foto First · Keeping memories alive.
+        </p>
       </div>
-    </div>
+    </main>
   );
 }

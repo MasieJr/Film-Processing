@@ -1,14 +1,13 @@
+import type { NextConfig } from "next";
 import withSerwist from "@serwist/next";
 
-const nextConfig = {
+const nextConfig: NextConfig = {
   turbopack: {},
   reactCompiler: true,
-  allowedDevOrigins: [
-    "192.168.1.82",
-    "192.168.89.6",
-    "192.168.1.84",
-    "192.168.1.93",
-  ],
+  allowedDevOrigins: ["192.168.89.30", "192.168.1.71"],
+  experimental: {
+    agentUpgrade: "security",
+  },
 };
 
 export default withSerwist({

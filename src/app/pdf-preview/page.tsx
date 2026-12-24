@@ -1,21 +1,23 @@
 "use client";
 
 import OrderPdfTemplate from "@/components/OrderPdfTemplate";
+import { OrderFormData } from "@/lib/services";
 
 export default function PdfPreviewPage() {
-  const mockOrder = {
-    id: "ORD-999",
-    name: "Jane Doe",
+  const mockOrder: OrderFormData = {
+    customerName: "Jane Doe",
     email: "jane.doe@example.com",
     phone: "082 123 4567",
-    quantity: 3,
-    service: "Print and email",
+    quantity: 4,
+    services: "Print and email",
     selectedSize: "10x15 cm",
     selectedFinish: "Matte",
     keepNegatives: true,
-    price: 987,
-    status: "Pending",
-    date: new Date().toLocaleDateString(),
+    createdAt: new Date(),
+    filmtype: "35mm",
+    halfFrameQty: 2,
+    isHalfFrame: true,
+    salesPerson: "masie",
   };
 
   return (

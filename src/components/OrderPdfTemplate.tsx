@@ -1,7 +1,8 @@
+import { OrderFormData } from "@/lib/services";
 import { forwardRef } from "react";
 
 type OrderPdfProps = {
-  order: any;
+  order: OrderFormData;
 };
 
 const OrderPdfTemplate = forwardRef<HTMLDivElement, OrderPdfProps>(
@@ -23,6 +24,22 @@ const OrderPdfTemplate = forwardRef<HTMLDivElement, OrderPdfProps>(
         <span className="text-black whitespace-nowrap">{label}</span>
       </div>
     );
+
+    const formatDateOut = (rawDate: Date | string) => {
+      if (!rawDate) return "Unknown Date";
+
+      const safeDateString =
+        typeof rawDate === "string" ? rawDate.replace(" ", "T") : rawDate;
+      const dateObj = new Date(safeDateString);
+
+      if (isNaN(dateObj.getTime())) return "Invalid Date";
+
+      const day = String(dateObj.getDate()).padStart(2, "0");
+      const month = dateObj.toLocaleString("en-GB", { month: "short" });
+      const year = dateObj.getFullYear();
+
+      return `${day} ${month} ${year}`;
+    };
 
     const formatDate = (rawDate: Date | string) => {
       if (!rawDate) return "Unknown Date";
@@ -87,7 +104,14 @@ const OrderPdfTemplate = forwardRef<HTMLDivElement, OrderPdfProps>(
             </p>
             <p className="flex items-end">
               Date Out:{" "}
-              <span className="inline-block border-b border-black w-32 ml-2"></span>
+              <span className="font-bold border-b border-black text-red-500">
+                {formatDateOut(
+                  new Date(
+                    new Date(order.createdAt).getTime() +
+                      7 * 24 * 60 * 60 * 1000,
+                  ),
+                )}
+              </span>
             </p>
           </div>
 
@@ -96,7 +120,7 @@ const OrderPdfTemplate = forwardRef<HTMLDivElement, OrderPdfProps>(
             <p>
               Customer Name:{" "}
               <span className="font-bold border-b border-black pb-1">
-                {order.name || order.customerName}
+                {order.customerName}
               </span>
             </p>
             <p>
@@ -138,16 +162,11 @@ const OrderPdfTemplate = forwardRef<HTMLDivElement, OrderPdfProps>(
 
               <p>
                 - Scans:{" "}
-                <span className="font-bold italic">
-                  {order.service || order.services}
-                </span>
+                <span className="font-bold italic">{order.services}</span>
               </p>
 
               {/* Conditional rendering for Print sizing */}
-              {order.service === "Print Only" ||
-              order.service === "Print and email" ||
-              order.services === "Print Only" ||
-              order.services === "Print and email" ? (
+              {order.services === "Print and email" ? (
                 <p>
                   - Prints Size:{" "}
                   <span className="font-bold italic">
@@ -168,9 +187,15 @@ const OrderPdfTemplate = forwardRef<HTMLDivElement, OrderPdfProps>(
                 </span>
               </p>
 
-              <p className="flex items-end pt-1">
-                - Special Instructions:{" "}
-                <span className="inline-block border-b border-black flex-grow ml-2"></span>
+              <p>
+                - Half-frame :{" "}
+                <span
+                  className={`font-bold italic ${order.isHalfFrame ? "text-red-500" : ""}`}
+                >
+                  {order.isHalfFrame
+                    ? `Yes -  ${order.halfFrameQty} Rolls`
+                    : "No"}
+                </span>
               </p>
 
               <div className="flex items-center pt-2">

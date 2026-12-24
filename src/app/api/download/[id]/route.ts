@@ -1,13 +1,5 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
-import { Pool } from "pg";
-import { PrismaPg } from "@prisma/adapter-pg";
-
-const pool = new Pool({ connectionString: process.env.DATABASE_URL as string });
-
-const adapter = new PrismaPg(pool);
-
-const prisma = new PrismaClient({ adapter });
+import { prisma } from "@/configs/prisma";
 
 export async function GET(
   request: Request,
@@ -19,11 +11,21 @@ export async function GET(
     // 1. Fetch the order FIRST to make sure it's valid
     const order = await prisma.order.findUnique({
       where: { id: id },
-      select: { fileUrl: true, status: true },
+      select: {
+        fileUrl: true,
+        status: true,
+        uploadedAt: true,
+      },
     });
 
     // 2. If no order, or no file attached, gracefully redirect to home
-    if (!order || !order.fileUrl) {
+    if (!order || !order.fileUrl || !order.uploadedAt) {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+    const EXPIRATION_DAYS = 7;
+    const expirationTime =
+      order.uploadedAt.getTime() + EXPIRATION_DAYS * 24 * 60 * 60 * 1000;
+    if (Date.now() >= expirationTime) {
       return NextResponse.redirect(new URL("/", request.url));
     }
 
