@@ -1,30 +1,30 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
-import { Pool } from "pg";
-import { PrismaPg } from "@prisma/adapter-pg";
-
-const pool = new Pool({ connectionString: process.env.DATABASE_URL as string });
-
-const adapter = new PrismaPg(pool);
-
-const prisma = new PrismaClient({ adapter });
+import { prisma } from "@/configs/prisma";
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const email = searchParams.get("email");
-
-    if (!email) {
-      return NextResponse.json({ error: "Missing Email Address" }, { status: 400 });
+    const email = searchParams.get("email")?.trim().toLowerCase();
+    if (!email || email.length > 254) {
+      return NextResponse.json(
+        { error: "Invalid email address" },
+        { status: 400 },
+      );
     }
-
-    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return NextResponse.json(
+        { error: "Invalid email address" },
+        { status: 400 },
+      );
+    }
     const orders = await prisma.order.findMany({
-      where: { 
-        email: email.trim().toLowerCase() 
+      where: {
+        email: email,
       },
+      take: 50,
       orderBy: {
-        createdAt: 'desc' 
+        createdAt: "desc",
       },
       select: {
         id: true,
@@ -32,16 +32,15 @@ export async function GET(request: Request) {
         services: true,
         status: true,
         createdAt: true,
-      }
+      },
     });
-
-    
     if (orders.length === 0) {
-      return NextResponse.json({ error: "No orders found for this email address." }, { status: 404 });
+      return NextResponse.json(
+        { error: "No orders found for this email address." },
+        { status: 404 },
+      );
     }
-
     return NextResponse.json(orders);
-
   } catch (error) {
     console.error("Tracking API Error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });

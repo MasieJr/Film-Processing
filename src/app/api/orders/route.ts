@@ -2,6 +2,28 @@ import { NextResponse } from "next/server";
 import { resend } from "@/configs/resend";
 import { prisma } from "@/configs/prisma";
 import { getStoreSession } from "@/lib/auth/store-session";
+import {
+  services as availableServices,
+  printsSizes,
+  finishes,
+  printPrices,
+  surcharges,
+  prices,
+  devSurcharge,
+} from "@/lib/services";
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[char];
+  });
+}
 
 //get orders for that store
 export async function GET() {
@@ -32,28 +54,175 @@ export async function GET() {
 // 2. POST: Customer submits a new order
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Invalid request body" },
+        { status: 400 },
+      );
+    }
+    const orderData = body as Record<string, unknown>;
+    const storeSlug =
+      typeof orderData.store === "string" ? orderData.store.trim() : "";
+    if (!/^[a-z0-9-]{1,50}$/.test(storeSlug)) {
+      return NextResponse.json({ error: "Invalid store" }, { status: 400 });
+    }
     const store = await prisma.store.findUnique({
       where: {
-        slug: body.store,
+        slug: storeSlug,
       },
     });
     if (!store) {
       return NextResponse.json({ error: "Invalid store" }, { status: 400 });
     }
+    const customerName =
+      typeof orderData.customerName === "string"
+        ? orderData.customerName.trim()
+        : "";
+    const email =
+      typeof orderData.email === "string" ? orderData.email.trim() : "";
+    const phone =
+      typeof orderData.phone === "string" ? orderData.phone.trim() : "";
+    if (!customerName || customerName.length > 100) {
+      return NextResponse.json(
+        { error: "Invalid customer name" },
+        { status: 400 },
+      );
+    }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phoneRegex = /^\+?[0-9\s\-()]{10,15}$/;
-    if (!body.email || !emailRegex.test(body.email)) {
+    if (!emailRegex.test(email)) {
       return NextResponse.json(
         { error: "Invalid email address provided" },
         { status: 400 },
       );
     }
-    if (!body.phone || !phoneRegex.test(body.phone)) {
+    if (!phoneRegex.test(phone)) {
       return NextResponse.json(
         { error: "Invalid phone number provided" },
         { status: 400 },
       );
+    }
+    const quantity = orderData.quantity;
+    const halfFrameQty = orderData.halfFrameQty;
+    if (
+      !Number.isSafeInteger(quantity) ||
+      (quantity as number) <= 0 ||
+      (quantity as number) > 100
+    ) {
+      return NextResponse.json({ error: "Invalid quantity" }, { status: 400 });
+    }
+    if (
+      typeof orderData.keepNegatives !== "boolean" ||
+      typeof orderData.isHalfFrame !== "boolean"
+    ) {
+      return NextResponse.json(
+        { error: "Invalid film options" },
+        { status: 400 },
+      );
+    }
+    if (
+      !Number.isSafeInteger(halfFrameQty) ||
+      (halfFrameQty as number) < 0 ||
+      (halfFrameQty as number) > (quantity as number)
+    ) {
+      return NextResponse.json(
+        { error: "Invalid half-frame quantity" },
+        { status: 400 },
+      );
+    }
+    if (
+      (orderData.isHalfFrame === true && (halfFrameQty as number) < 1) ||
+      (orderData.isHalfFrame === false && halfFrameQty !== 0)
+    ) {
+      return NextResponse.json(
+        { error: "Half-frame quantity does not match film selection" },
+        { status: 400 },
+      );
+    }
+    const salesPerson =
+      typeof orderData.salesPerson === "string"
+        ? orderData.salesPerson.trim()
+        : "";
+    const services =
+      typeof orderData.services === "string" ? orderData.services.trim() : "";
+    const selectedSize =
+      typeof orderData.selectedSize === "string"
+        ? orderData.selectedSize.trim()
+        : null;
+    const selectedFinish =
+      typeof orderData.selectedFinish === "string"
+        ? orderData.selectedFinish.trim()
+        : null;
+    if (!salesPerson || salesPerson.length > 100) {
+      return NextResponse.json(
+        { error: "Invalid salesperson" },
+        { status: 400 },
+      );
+    }
+    if (
+      (orderData.selectedSize !== null &&
+        orderData.selectedSize !== undefined &&
+        selectedSize === null) ||
+      (orderData.selectedFinish !== null &&
+        orderData.selectedFinish !== undefined &&
+        selectedFinish === null)
+    ) {
+      return NextResponse.json(
+        { error: "Invalid order options" },
+        { status: 400 },
+      );
+    }
+    if (
+      (selectedSize !== null && selectedSize.length > 100) ||
+      (selectedFinish !== null && selectedFinish.length > 100)
+    ) {
+      return NextResponse.json(
+        { error: "Order options are too long" },
+        { status: 400 },
+      );
+    }
+    if (!availableServices.includes(services)) {
+      return NextResponse.json(
+        { error: "Invalid service selected" },
+        { status: 400 },
+      );
+    }
+    const isPrinting = services === "Print and email";
+    if (
+      isPrinting &&
+      (!printsSizes.includes(selectedSize ?? "") ||
+        !finishes.includes(selectedFinish ?? ""))
+    ) {
+      return NextResponse.json(
+        { error: "Invalid print options" },
+        { status: 400 },
+      );
+    }
+    if (!isPrinting && (selectedSize !== null || selectedFinish !== null)) {
+      return NextResponse.json(
+        { error: "Unexpected print options" },
+        { status: 400 },
+      );
+    }
+    const serviceIndex = availableServices.indexOf(services);
+    let calculatedTotal: number;
+    if (services === "Print and email") {
+      const sizeIndex = printsSizes.indexOf(selectedSize!);
+      calculatedTotal =
+        printPrices[sizeIndex] * (quantity as number) +
+        surcharges[sizeIndex] * (halfFrameQty as number);
+    } else if (services === "Develop only") {
+      calculatedTotal = prices[serviceIndex] * (quantity as number);
+    } else {
+      calculatedTotal =
+        prices[serviceIndex] * (quantity as number) +
+        devSurcharge * (halfFrameQty as number);
     }
     const newOrder = await prisma.order.create({
       data: {
@@ -62,28 +231,31 @@ export async function POST(request: Request) {
             id: store.id,
           },
         },
-        customerName: body.customerName,
-        email: body.email.trim(),
-        phone: body.phone.trim(),
-        quantity: parseInt(body.quantity),
-        salesPerson: body.salesPerson,
-        services: body.services,
-        selectedSize: body.selectedSize,
-        selectedFinish: body.selectedFinish,
-        keepNegatives: body.keepNegatives || false,
-        totalPrice: parseFloat(body.totalPrice),
+        customerName,
+        email,
+        phone,
+        quantity: quantity as number,
+        salesPerson,
+        services,
+        selectedSize,
+        selectedFinish,
+        keepNegatives: orderData.keepNegatives === true,
+        totalPrice: calculatedTotal,
         filmType: "FilmRoll",
-        isHalfFrame: body.isHalfFrame,
-        halfFrameQty: body.halfFrameQty,
+        isHalfFrame: orderData.isHalfFrame === true,
+        halfFrameQty: halfFrameQty as number,
       },
     });
-
-    await resend.emails.send({
-      from: "Foto First Cresta <film@masieseremu.co.za>",
-      to: body.email,
-      bcc: "fotocresta@gmail.com",
-      subject: `Hi ${body.customerName} Thank you for submitting your film! 🎞️`,
-      html: `
+    const safeCustomerName = escapeHtml(customerName);
+    const safeServices = escapeHtml(services);
+    const safeTotalPrice = escapeHtml(String(calculatedTotal));
+    try {
+      await resend.emails.send({
+        from: "Foto First Cresta <film@masieseremu.co.za>",
+        to: email,
+        bcc: "fotocresta@gmail.com",
+        subject: `Hi ${safeCustomerName} Thank you for submitting your film! 🎞️`,
+        html: `
     <table border="0" width="100%" cellpadding="0" cellspacing="0" role="presentation" align="center">
       <tbody>
         <tr>
@@ -102,7 +274,7 @@ export async function POST(request: Request) {
                       </tbody>
                     </table>
                     <p style="margin:0;padding:0;font-size:18px;padding-top:0.5em;padding-bottom:0.5em">
-                      <strong>Good day </strong><strong>${body.customerName}</strong>
+                      <strong>Good day </strong><strong>${safeCustomerName}</strong>
                     </p>
                     <p style="margin:0;padding:0;font-size:18px;padding-top:0.5em;padding-bottom:0.5em">
                       Thank You for submitting your film with us.
@@ -114,10 +286,10 @@ export async function POST(request: Request) {
                       Please note it takes <span style="color:#ff0000">7 Days</span> to process the film unless stated otherwise. Please ask the sales Person for an <span style="color:#ff0000">ESTIMATE TURNAROUND</span>.
                     </p>
                     <p style="margin:0;padding:0;font-size:18px;padding-top:0.5em;padding-bottom:0.5em">
-                      You have selected to have your film ${body.services}.
+                      You have selected to have your film ${safeServices}.
                     </p>
                     <p style="margin:0;padding:0;font-size:18px;padding-top:0.5em;padding-bottom:0.5em">
-                      The total cost of your order is R${body.totalPrice}
+                      The total cost of your order is R${safeTotalPrice}
                     </p>
                     <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
                       <br />
@@ -149,8 +321,10 @@ export async function POST(request: Request) {
       </tbody>
     </table>
   `,
-    });
-
+      });
+    } catch (emailError) {
+      console.error("Order confirmation email failed:", emailError);
+    }
     return NextResponse.json({ success: true, order: newOrder });
   } catch (error) {
     console.error("Database Error:", error);

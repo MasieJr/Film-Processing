@@ -6,6 +6,15 @@ import { getStoreSession } from "@/lib/auth/store-session";
 
 const FROM_EMAIL = "Foto First Cresta <film@masieseremu.co.za>";
 const STORE_BCC = "fotocresta@gmail.com";
+const ALLOWED_STATUSES = [
+  "Pending",
+  "Waiting",
+  "Completed",
+  "Downloaded",
+  "Blank",
+] as const;
+
+const ALLOWED_TYPES = ["Print", "Blank"] as const;
 
 function escapeHtml(value: unknown): string {
   return String(value ?? "")
@@ -83,18 +92,65 @@ export async function PATCH(
     if (!session) {
       return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
     }
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Invalid request body" },
+        { status: 400 },
+      );
+    }
+    const data = body as Record<string, unknown>;
+    if (data.status === undefined && data.fileUrl === undefined) {
+      return NextResponse.json(
+        { error: "No valid fields provided for update" },
+        { status: 400 },
+      );
+    }
+    if (
+      data.status !== undefined &&
+      (typeof data.status !== "string" ||
+        !ALLOWED_STATUSES.includes(
+          data.status as (typeof ALLOWED_STATUSES)[number],
+        ))
+    ) {
+      return NextResponse.json(
+        { error: "Invalid order status" },
+        { status: 400 },
+      );
+    }
+    const fileKeyPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.zip$/;
+    if (data.fileUrl !== undefined && data.fileUrl !== null) {
+      if (
+        typeof data.fileUrl !== "string" ||
+        !fileKeyPattern.test(data.fileUrl.trim())
+      ) {
+        return NextResponse.json(
+          { error: "Invalid file key" },
+          { status: 400 },
+        );
+      }
+    }
     const { id: orderId } = await params;
-    const updateData: Prisma.OrderUpdateInput = {
-      uploadedAt: new Date(),
-    };
-    if (body.fileUrl !== undefined) updateData.fileUrl = body.fileUrl;
-    if (body.status !== undefined) updateData.status = body.status;
+    const updateData: Prisma.OrderUpdateInput = {};
+    if (data.status !== undefined) updateData.status = data.status;
+    if (typeof data.fileUrl === "string") {
+      updateData.fileUrl = data.fileUrl.trim();
+      updateData.uploadedAt = new Date();
+    } else if (data.fileUrl === null) {
+      updateData.fileUrl = null;
+      updateData.uploadedAt = null;
+    }
     const updatedOrder = await prisma.order.update({
       where: { id: orderId },
       data: updateData,
     });
-    if (body.fileUrl) {
+    if (data.fileUrl) {
       const downloadLink = `${process.env.NEXT_PUBLIC_BASE_URL}/download/${orderId}`;
       const customerName = escapeHtml(updatedOrder.customerName);
       const { error: emailError } = await resend.emails.send({
@@ -168,18 +224,67 @@ export async function POST(
     if (!session) {
       return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
     }
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Invalid request body" },
+        { status: 400 },
+      );
+    }
+    const data = body as Record<string, unknown>;
+    if (
+      data.status !== undefined &&
+      (typeof data.status !== "string" ||
+        !ALLOWED_STATUSES.includes(
+          data.status as (typeof ALLOWED_STATUSES)[number],
+        ))
+    ) {
+      return NextResponse.json(
+        { error: "Invalid order status" },
+        { status: 400 },
+      );
+    }
+    if (
+      typeof data.type !== "string" ||
+      !ALLOWED_TYPES.includes(data.type as (typeof ALLOWED_TYPES)[number])
+    ) {
+      return NextResponse.json(
+        { error: "Invalid order type" },
+        { status: 400 },
+      );
+    }
     const { id: orderId } = await params;
+    const existingOrder = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { quantity: true },
+    });
+    if (!existingOrder) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+    if (
+      data.type === "Blank" &&
+      (!Number.isSafeInteger(data.blankCount) ||
+        (data.blankCount as number) <= 0 ||
+        (data.blankCount as number) > existingOrder.quantity)
+    ) {
+      return NextResponse.json(
+        { error: "Invalid blank count" },
+        { status: 400 },
+      );
+    }
     const updateData: Prisma.OrderUpdateInput = {};
-    if (body.fileUrl) updateData.fileUrl = body.fileUrl;
-    if (body.status !== undefined) updateData.status = body.status;
+    if (data.status !== undefined) updateData.status = data.status;
     const updatedOrder = await prisma.order.update({
       where: { id: orderId },
       data: updateData,
     });
-
     const customerName = escapeHtml(updatedOrder.customerName);
-    if (body.type === "Print") {
+    if (data.type === "Print") {
       const services = escapeHtml(updatedOrder.services);
       const totalPrice = escapeHtml(updatedOrder.totalPrice);
       const { error: emailError } = await resend.emails.send({
@@ -228,8 +333,8 @@ export async function POST(
         );
       }
     }
-    if (body.type === "Blank") {
-      const blankCount = escapeHtml(body.blankCount);
+    if (data.type === "Blank") {
+      const blankCount = escapeHtml(data.blankCount);
       const { error: emailError } = await resend.emails.send({
         from: FROM_EMAIL,
         to: updatedOrder.email,

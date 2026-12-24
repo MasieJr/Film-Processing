@@ -332,19 +332,37 @@ export default function AdminDashboard() {
     status: string,
     blankCount?: number,
   ) => {
-    const updateRes = await fetch(`/api/orders/${selectedOrder.id}`, {
-      method: "POST",
-      body: JSON.stringify({
-        type: type,
-        status: status,
-        blankCount: blankCount,
-      }),
-    });
-
-    if (updateRes.ok) {
-      setShowSuccessModal(true);
-      setSelectedFile(null);
-      setUploadProgress(0);
+    try {
+      const updateRes = await fetch(`/api/orders/${selectedOrder.id}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          type,
+          status,
+          blankCount,
+        }),
+      });
+      const result = await updateRes.json();
+      if (updateRes.ok) {
+        setShowSuccessModal(true);
+        setSelectedFile(null);
+        setUploadProgress(0);
+        fetchOrders();
+        return;
+      }
+      if (updateRes.status === 502 && result.order) {
+        alert(
+          "Order updated, but the customer notification email failed to send.",
+        );
+        fetchOrders();
+        return;
+      }
+      alert(result.error || "Failed to update order.");
+    } catch (error) {
+      console.error("Failed to update order:", error);
+      alert("A network error occurred. Please try again.");
     }
   };
 
@@ -354,13 +372,11 @@ export default function AdminDashboard() {
       typeof rawDate === "string" ? rawDate.replace(" ", "T") : rawDate;
     const dateObj = new Date(safeDateString);
     if (isNaN(dateObj.getTime())) return "Invalid Date";
-
     const hours = String(dateObj.getHours()).padStart(2, "0");
     const minutes = String(dateObj.getMinutes()).padStart(2, "0");
     const day = String(dateObj.getDate()).padStart(2, "0");
     const month = dateObj.toLocaleString("en-GB", { month: "short" });
     const year = dateObj.getFullYear();
-
     return `${hours}:${minutes} ${day} ${month} ${year}`;
   };
 

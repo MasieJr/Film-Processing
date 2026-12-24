@@ -13,7 +13,7 @@ type EditCustomerModalProps = {
       customerName: string;
       email: string;
       phone: string;
-      status: boolean;
+      status: "Pending" | "Completed";
     },
   ) => void;
 };
@@ -43,7 +43,11 @@ export default function EditCustomerModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(order.id, formData);
+    onSave(order.id, {
+      ...formData,
+      status: formData.status ? "Completed" : "Pending",
+    });
+
     onClose();
   };
 
