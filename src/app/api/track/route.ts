@@ -27,7 +27,6 @@ export async function GET(request: Request) {
         createdAt: "desc",
       },
       select: {
-        id: true,
         customerName: true,
         services: true,
         status: true,
@@ -40,7 +39,9 @@ export async function GET(request: Request) {
         { status: 404 },
       );
     }
-    return NextResponse.json(orders);
+    return NextResponse.json(orders, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (error) {
     console.error("Tracking API Error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });

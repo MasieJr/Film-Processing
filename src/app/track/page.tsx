@@ -4,7 +4,12 @@ import { useState } from "react";
 
 export default function TrackOrderPage() {
   const [email, setEmail] = useState("");
-  const [ordersList, setOrdersList] = useState<any[]>([]);
+  const [ordersList, setOrdersList] = useState<{
+    customerName: string;
+    services: string;
+    status: string;
+    createdAt: string;
+  }[]>([]);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -21,8 +26,8 @@ export default function TrackOrderPage() {
       if (!res.ok) throw new Error(data.error || "Failed to find orders");
 
       setOrdersList(data);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to find orders");
     } finally {
       setIsLoading(false);
     }
@@ -99,9 +104,9 @@ export default function TrackOrderPage() {
               for {ordersList[0].customerName.split(" ")[0]}
             </h3>
 
-            {ordersList.map((orderData) => (
+            {ordersList.map((orderData, index) => (
               <div
-                key={orderData.id}
+                key={index}
                 className="bg-[#F3F4F6] dark:bg-[#2c2c2c] p-6 sm:p-8 rounded-2xl shadow-sm border border-[#41B544]"
               >
                 <div className="flex justify-between items-start border-b border-[#41B544] pb-4 mb-6">

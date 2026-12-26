@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/configs/prisma";
 import { resend } from "@/configs/resend";
+import { createDownloadToken } from "@/lib/auth/download-token";
 import { getStoreSession } from "@/lib/auth/store-session";
 
 const FROM_EMAIL = "Foto First Cresta <film@masieseremu.co.za>";
@@ -151,7 +152,8 @@ export async function PATCH(
       data: updateData,
     });
     if (data.fileUrl) {
-      const downloadLink = `${process.env.NEXT_PUBLIC_BASE_URL}/download/${orderId}`;
+      const token = createDownloadToken(updatedOrder);
+      const downloadLink = `${process.env.NEXT_PUBLIC_BASE_URL}/download/${orderId}?token=${token}`;
       const customerName = escapeHtml(updatedOrder.customerName);
       const { error: emailError } = await resend.emails.send({
         from: FROM_EMAIL,
