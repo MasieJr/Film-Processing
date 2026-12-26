@@ -35,7 +35,7 @@ export async function PATCH(
     const data = body as Record<string, unknown>;
     const { id: orderId } = await params;
     const existingOrder = await prisma.order.findUnique({
-      where: { id: orderId },
+      where: { id: orderId, store_id: session.storeId },
       select: { status: true },
     });
     if (!existingOrder) {
@@ -111,11 +111,17 @@ export async function PATCH(
       );
     }
     const updated = await prisma.order.update({
-      where: { id: orderId },
+      where: { id: orderId, store_id: session.storeId },
       data: updateData,
     });
     return NextResponse.json(updated);
   } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
     console.error("API Update Error:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },

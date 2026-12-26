@@ -147,7 +147,7 @@ export async function PATCH(
       updateData.uploadedAt = null;
     }
     const updatedOrder = await prisma.order.update({
-      where: { id: orderId },
+      where: { id: orderId, store_id: session.storeId },
       data: updateData,
     });
     if (data.fileUrl) {
@@ -260,7 +260,7 @@ export async function POST(
     }
     const { id: orderId } = await params;
     const existingOrder = await prisma.order.findUnique({
-      where: { id: orderId },
+      where: { id: orderId, store_id: session.storeId },
       select: { quantity: true },
     });
     if (!existingOrder) {
@@ -280,7 +280,7 @@ export async function POST(
     const updateData: Prisma.OrderUpdateInput = {};
     if (data.status !== undefined) updateData.status = data.status;
     const updatedOrder = await prisma.order.update({
-      where: { id: orderId },
+      where: { id: orderId, store_id: session.storeId },
       data: updateData,
     });
     const customerName = escapeHtml(updatedOrder.customerName);
